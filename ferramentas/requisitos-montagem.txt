@@ -1,0 +1,12 @@
+# Bibliotecas para montar o OnSafe numa máquina limpa (a nuvem usa na publicação do robô).
+# Versões travadas nas mesmas do computador que monta hoje: a versão do robô sai igual à do time.
+customtkinter==6.0.0
+openpyxl==3.1.5
+pillow==12.3.0
+playwright==1.66.1
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.8
+pystray==0.19.5
+pywin32==312
+requests==2.34.2
+ruff==0.17.1

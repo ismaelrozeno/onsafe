@@ -1,0 +1,39 @@
+# Novidades do OnSafe
+
+O texto de "Próxima versão" vira as novidades da página Atualizações do programa e do cartão no site
+(www.admdf.site › Ferramentas › Programas) quando a versão for publicada.
+
+## Próxima versão
+
+### Novo
+- **Robô (só para o administrador):** no menu, logo acima de Usuários. Abre uma conversa ao lado da janela: conecte a sua conta do ChatGPT ou do Claude, escreva o que quer mudar no OnSafe e veja como ficou antes de enviar. A mudança sai como versão nova em Atualizações, e dá para desfazer.
+
+## 0.2.0 — 28/12/2026
+
+### Novo
+- **Página Usuários (só para o administrador):** no menu, logo acima de Atualizações. Mostra quem pediu acesso, com os botões Liberar e Recusar, e todos os usuários com função, acesso, situação e último acesso. Em Mudar dá para trocar entre Equipe e Administrador, gerar uma senha provisória ou tirar o acesso.
+- **Senha provisória:** quem entra com a senha gerada pelo administrador cria a sua antes de usar o programa.
+
+## 0.1.1 — 24/12/2026
+
+### Novo
+- **Modo escuro:** no pé do menu da esquerda, em Aparência, escolha Claro ou Escuro. Muda na hora e o programa lembra da escolha. As cores dos sinais (verde, amarelo, laranja e vermelho) continuam as mesmas.
+- **Login da OnSafety dentro do programa:** na primeira busca o OnSafe pede o e-mail e a senha da OnSafety numa janela própria. Depois disso a busca roda escondida, sem abrir o navegador. A senha fica só neste computador, no cofre do Windows. Em Configurações › Conexão com a OnSafety dá para trocar o login ou sair.
+- **Conta obrigatória:** para usar o OnSafe agora é preciso entrar com a sua conta. Quem ainda não tem clica em Criar conta: nome, e-mail de trabalho, função, senha forte (com letra maiúscula, minúscula, número e símbolo) digitada duas vezes e a caixinha dos termos. O administrador libera o acesso. Depois de 5 senhas erradas o programa espera 15 minutos.
+- **Termos de uso e Política de privacidade:** uma página própria, com índice e resumo, que a pessoa aceita na primeira vez e sempre que o texto mudar. O texto ainda é rascunho, até o jurídico da empresa revisar.
+- **Minha conta (LGPD):** em Configurações dá para trocar a senha, baixar os seus dados, corrigir nome ou função e pedir para apagar a conta.
+- **Segundo plano:** ao fechar no X, o OnSafe some da tela e fica no ícone perto do relógio, buscando na OnSafety sozinho a cada 2 horas, em dia útil. Clique no ícone para abrir de novo; o botão direito tem Buscar agora e Sair do programa. Ele também abre junto com o Windows, escondido.
+- **Avisos do Windows:** o OnSafe avisa demanda do dia sem fazer, documento perto de vencer, problema na leitura da OnSafety e versão nova. Clicar no aviso abre a tela certa. Vem tudo ligado; em Configurações › Segundo plano e avisos dá para desligar cada tipo e escolher um horário de silêncio.
+- **Mostrar a senha com o olhinho:** nas caixas de senha, o ícone de olho mostra ou esconde o que foi digitado.
+- **Tudo salvo na nuvem:** cada registro vai para a nuvem do OnSafe logo depois de gravado e de novo a cada 5 minutos, então os dados não se perdem se o computador der problema.
+
+## 0.1.0 — 24/12/2026
+
+### Primeira versão
+- **Rotina da semana:** lê as inspeções lançadas na OnSafety e mostra, nas 9 obras, o que foi feito no prazo, com atraso ou não foi feito.
+- **Entregas do mês e do ano:** os prazos do Calendário SSMA 2027, com os feriados já descontados, e os documentos com data de vencimento.
+- **Marcar à mão:** clique numa célula para marcar como feita ou "não se aplica nesta obra".
+- **Ranking:** a nota de cada obra e do técnico (no prazo 100, atraso 50, não fez 0) com as faixas verde, amarela, laranja e vermelha.
+- **Atualizações automáticas:** o programa avisa quando sai versão nova e se atualiza sozinho, sem pedir administrador.
+- **Conta na nuvem (opcional):** em Configurações, para juntar os dados de mais de um computador na nuvem própria do OnSafe.
+

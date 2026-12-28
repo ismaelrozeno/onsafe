@@ -1,0 +1,4 @@
+# O mesmo final de linha no Windows, no GitHub e na cópia do robô: senão o robô "muda" o arquivo inteiro sem querer.
+* text=auto eol=lf
+*.png binary
+*.ico binary

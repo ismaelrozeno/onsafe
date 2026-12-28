@@ -1,0 +1,13 @@
+# relatórios baixados e resultados têm nomes e respostas da equipe: nunca vão para o git
+*.xlsx
+*.zip
+*.json
+# o banco local também tem dados da equipe
+*.db
+*.db-journal
+__pycache__/
+.ruff_cache/
+.env
+build/
+dist/
+*.log
