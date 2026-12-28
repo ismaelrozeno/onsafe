@@ -8,9 +8,11 @@ computador é pouco e fica aqui embaixo, em "gravações": marcar à mão, data 
 
 from __future__ import annotations
 
+import ctypes
 import getpass
 import threading
 import tkinter as tk
+from ctypes import wintypes
 from datetime import date, datetime, timedelta
 from tkinter import messagebox
 
@@ -414,6 +416,7 @@ class DialogoCelula(ctk.CTkToplevel):
         if fonte == "manual" or situacao == "nao_se_aplica":
             T.botao(botoes, "Tirar marcação à mão", self._tirar, "perigo").pack(side="left", padx=(10, 0))
         T.botao(botoes, "Fechar", self.destroy).pack(side="right")
+        centralizar(self, app)
         self.after(120, self._focar)
 
     def _focar(self):
@@ -629,6 +632,7 @@ class DialogoVencimento(ctk.CTkToplevel):
         T.botao(b, "Cancelar", self.destroy, width=100).pack(side="right", padx=(0, 8))
         if atual:
             T.botao(b, "Apagar data", self._apagar, "perigo").pack(side="left")
+        centralizar(self, app)
         self.after(120, lambda: (self.lift(), self.ent.focus_set(), self.grab_set()))
 
     def _gravar(self, d: date | None):
@@ -1311,6 +1315,7 @@ class DialogoFeriado(ctk.CTkToplevel):
         b.pack(fill="x", pady=(16, 0))
         T.botao(b, "Salvar", self._salvar, "primario", width=110).pack(side="right")
         T.botao(b, "Cancelar", self.destroy, width=100).pack(side="right", padx=(0, 8))
+        centralizar(self, app)
         self.after(120, lambda: (self.lift(), self.ent_data.focus_set(), self.grab_set()))
 
     def _salvar(self):
@@ -1401,13 +1406,35 @@ class DialogoSenha(ctk.CTkToplevel):
         self.destroy()
 
 
-def centralizar(janela, app):
-    """Abre a janela no meio do programa (e não no canto da tela)."""
+def _area_do_monitor(app) -> tuple[int, int, int, int]:
+    """Esquerda, topo, direita e baixo do monitor onde o programa está, sem a barra de tarefas."""
+    u = ctypes.windll.user32
+    u.MonitorFromWindow.restype = ctypes.c_void_p
+    u.MonitorFromWindow.argtypes = [ctypes.c_void_p, wintypes.DWORD]
+    u.GetMonitorInfoW.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+    info = (wintypes.DWORD * 10)(40)  # MONITORINFO: tamanho, monitor (4), área livre (4), tipo
+    if not u.GetMonitorInfoW(u.MonitorFromWindow(app.winfo_id(), 2), info):
+        return 0, 0, app.winfo_screenwidth(), app.winfo_screenheight()
+    return tuple(ctypes.c_int32(v).value for v in info[5:9])  # à esquerda da tela principal o número é negativo
+
+
+def centralizar(janela, app, tamanho: tuple[int, int] | None = None):
+    """Abre a janela no meio do programa, no mesmo monitor e sem passar da borda da tela. Toda janela chama isto no
+    fim do __init__: sem isto o Windows escolhe o lugar. tamanho: só para janela de tamanho fixo (pontos da tela)."""
     janela.update_idletasks()
-    w, h = janela.winfo_reqwidth(), janela.winfo_reqheight()
-    x = app.winfo_rootx() + (app.winfo_width() - w) // 2
-    y = app.winfo_rooty() + (app.winfo_height() - h) // 3
-    janela.geometry(f"+{max(0, x)}+{max(0, y)}")
+    w, h = tamanho or (janela.winfo_reqwidth(), janela.winfo_reqheight())
+    esq, topo, dire, baixo = _area_do_monitor(app)
+    lado = barra = 0
+    if app.state() in ("normal", "zoomed"):
+        lado, barra = app.winfo_rootx() - app.winfo_x(), app.winfo_rooty() - app.winfo_y()  # moldura do Windows
+        x0, y0, lw, lh = app.winfo_rootx(), app.winfo_rooty(), app.winfo_width(), app.winfo_height()
+    else:  # minimizado ou perto do relógio: o meio da tela
+        x0, y0, lw, lh = esq, topo, dire - esq, baixo - topo
+    x = x0 + (lw - w) // 2 - lado
+    y = y0 + (lh - h - barra) // 2
+    x = max(esq, min(x, dire - w - 2 * lado))
+    y = max(topo, min(y, baixo - h - barra - lado))
+    janela.geometry(f"+{x}+{y}")
 
 
 class DialogoOnSafety(ctk.CTkToplevel):

@@ -971,10 +971,12 @@ class JanelaTermos(ctk.CTkToplevel):
         self.bind("<Escape>", lambda e: self.destroy())
         larg, alt = self.winfo_screenwidth() / T.ESCALA, self.winfo_screenheight() / T.ESCALA
         w, h = min(1380, int(larg - 80)), min(820, int(alt - 100))
-        self.geometry(f"{w}x{h}+{int((larg - w) / 2)}+{max(0, int((alt - h) / 2) - 20)}")
+        self.geometry(f"{w}x{h}")
         sessao = app.sessao if app.entrou else None
         TelaTermos(self, app, sessao=sessao, aba=aba, fechar=self.destroy).pack(fill="both", expand=True,
                                                                                padx=18, pady=14)
+        from onsafe.telas import centralizar
+        centralizar(self, app, (int(w * T.ESCALA), int(h * T.ESCALA)))
         self.after(120, lambda: (self.lift(), self.focus_force()))
 
 
