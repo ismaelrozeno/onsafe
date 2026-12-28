@@ -1,0 +1,93 @@
+# Confere, monta e publica uma mudança feita pelo robô do OnSafe. Quem chama é a função da nuvem "robo".
+#
+# Três etapas em máquinas separadas, de propósito:
+#   preparar  confere o que mudou e escreve a versão nova. Não roda o código alterado.
+#   montar    roda o código alterado: testes, telas e instalador. NÃO recebe nenhuma chave.
+#   publicar  recebe a chave de publicar, mas só usa as ferramentas do código principal; não roda o alterado.
+# Se qualquer passo falhar, nada é publicado e os computadores continuam na versão que já têm.
+#
+# Os nomes dos passos aparecem na função da nuvem (FRASES, em banco/funcoes/robo/index.ts): mude nos dois.
+name: Publicar mudança do robô
+run-name: Robô ${{ inputs.versao }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      id: {required: true, type: string}
+      tipo: {required: true, type: string}
+      base: {required: true, type: string}
+      versao: {required: true, type: string}
+      volta: {required: false, type: string}
+
+permissions:
+  contents: read
+
+concurrency: {group: publicar-robo, cancel-in-progress: false}
+
+# os dados do pedido entram como variáveis (nunca colados dentro de um comando, onde poderiam virar outro comando)
+env:
+  ROBO_ID: ${{ inputs.id }}
+  ROBO_TIPO: ${{ inputs.tipo }}
+  ROBO_BASE: ${{ inputs.base }}
+  ROBO_VERSAO: ${{ inputs.versao }}
+  ROBO_VOLTA: ${{ inputs.volta }}
+  PYTHONIOENCODING: utf-8
+
+jobs:
+  preparar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {contents: write}  # grava o galho "pronta/..." (o principal ainda não muda)
+    outputs:
+      commit: ${{ steps.preparar.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v7
+        with: {ref: main, fetch-depth: 0}
+      - name: Conferir o pedido
+        id: preparar
+        run: python3 ferramentas/robo_ci.py preparar
+
+  montar:
+    needs: preparar
+    runs-on: windows-2025
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.preparar.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.14"}
+      - name: Instalar as bibliotecas
+        run: python -m pip install --disable-pip-version-check -r ferramentas/requisitos-montagem.txt
+      - name: Testes
+        run: python ferramentas/robo_ci.py testes
+      - name: Abrir todas as telas
+        run: python ferramentas/robo_ci.py telas
+      - name: Montar o instalador
+        run: python ferramentas/build.py
+      - name: Abrir o programa montado
+        run: python ferramentas/robo_ci.py abrir
+      - uses: actions/upload-artifact@v7
+        with:
+          name: instalador
+          path: dist/OnSafe-Setup-*.exe
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+
+  publicar:
+    needs: [preparar, montar]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: {contents: write}  # passa o código principal para a versão nova
+    steps:
+      - uses: actions/checkout@v7
+        with: {ref: main, fetch-depth: 0}
+      - uses: actions/download-artifact@v8
+        with: {name: instalador, path: instalador-pronto}
+      - name: Publicar
+        run: python3 ferramentas/robo_ci.py publicar
+        env:
+          ROBO_COMMIT: ${{ needs.preparar.outputs.commit }}
+          GH_TOKEN: ${{ secrets.ONSAFE_PUBLICAR }}  # só este passo enxerga a chave
