@@ -184,6 +184,7 @@ class PaginaAtualizacoes(Pagina):
         self._ocupado = False
         self._janela_mostrada = False
         self._baixando = False
+        self.botoes, self._topo_feito = None, None
 
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(0, weight=1)
@@ -196,7 +197,7 @@ class PaginaAtualizacoes(Pagina):
         self.lista_ant = ctk.CTkFrame(self.anteriores, fg_color="transparent")
         self.lista_ant.pack(fill="x", padx=22, pady=(8, 12))
 
-        lado = ctk.CTkFrame(self, fg_color="transparent", width=450)
+        self.lado = lado = ctk.CTkFrame(self, fg_color="transparent", width=450)
         lado.grid(row=0, column=1, sticky="nsew", padx=(12, 0))
         lado.grid_propagate(False)
         lado.pack_propagate(False)
@@ -234,6 +235,31 @@ class PaginaAtualizacoes(Pagina):
         caixa_info(lado, "O instalador também fica no Portal do DP, em Ferramentas › Programas, para instalar "
                          "em outro computador.", 360).pack(fill="x", pady=(12, 0))
         self._montar_principal()
+        self.bind("<Configure>", lambda e: self._caber(e.width), add="+")
+        self.principal.bind("<Configure>", lambda e: self._caber_topo(), add="+")
+
+    def _caber(self, largura):
+        """Pouco espaço (janela pequena com a IA do SESMT aberta): sai a coluna de explicação, fica a versão nova."""
+        cabe = largura >= 800 * T.ESCALA
+        if cabe != bool(self.lado.grid_info()):
+            self.lado.grid() if cabe else self.lado.grid_remove()
+
+    def _caber_topo(self):
+        """O "Instalar agora" nunca some: sem espaço ao lado do texto, os botões descem para a linha de baixo."""
+        b = self.botoes
+        if b is None or not b.winfo_exists() or self.principal.winfo_width() < 2:
+            return
+        largura = int(self.principal.winfo_width() / T.ESCALA)
+        if self._topo_feito == (b, largura):  # só a largura importa; refazer à toa chamaria este aviso sem parar
+            return
+        self._topo_feito = (b, largura)
+        if largura >= 750:
+            b.grid(row=0, column=2, columnspan=1, sticky="e", pady=0)
+        else:
+            b.grid(row=1, column=0, columnspan=3, sticky="w", pady=(12, 0))
+        sobra = 330 if largura >= 750 else max(150, largura - 190)
+        self.lb_texto.configure(wraplength=sobra)
+        self.lb_titulo_nova.configure(wraplength=0 if largura >= 750 else sobra)
 
     def _chave(self, mestre, titulo, sub, chave):
         ln = ctk.CTkFrame(mestre, fg_color="transparent")
@@ -295,15 +321,17 @@ class PaginaAtualizacoes(Pagina):
         corpo.pack(fill="both", expand=True, padx=22, pady=16)
         topo = ctk.CTkFrame(corpo, fg_color="transparent")
         topo.pack(fill="x")
+        topo.grid_columnconfigure(1, weight=1)
+        self.botoes = None
         historico = versoes_do_changelog(ler_changelog())
         if nov is not None and nov.mais_nova:
-            selo_versao(topo, nov).pack(side="left", padx=(0, 22))
+            selo_versao(topo, nov).grid(row=0, column=0, padx=(0, 22))
             titulo = "Tem uma versão nova do OnSafe"
             texto = ("O programa fecha, instala e abre de novo sozinho, em menos de 1 minuto.\nAs notas, as "
                      "marcações à mão e as configurações ficam guardadas.")
         else:
             data = next((h["data"] for h in historico if h["versao"] == VERSAO), "")
-            selo_versao(topo, None, VERSAO, data).pack(side="left", padx=(0, 22))
+            selo_versao(topo, None, VERSAO, data).grid(row=0, column=0, padx=(0, 22))
             if self.erro:
                 titulo = "Sem conexão com a página de versões"
                 texto = "Pode ser a internet ou a rede da empresa bloqueando. Tente de novo em Procurar agora."
@@ -319,15 +347,16 @@ class PaginaAtualizacoes(Pagina):
                 titulo = "Você está usando a versão mais recente"
                 texto = "Quando sair uma versão nova, o número amarelo aparece no menu."
         txt = ctk.CTkFrame(topo, fg_color="transparent")
-        txt.pack(side="left", fill="x", expand=True)
-        T.rotulo(txt, titulo, T.TINTA, 20, "semi", anchor="w").pack(anchor="w")
+        txt.grid(row=0, column=1, sticky="ew")
+        self.lb_titulo_nova = T.rotulo(txt, titulo, T.TINTA, 20, "semi", anchor="w", justify="left")
+        self.lb_titulo_nova.pack(anchor="w")
         tem_botoes = nov is not None and nov.mais_nova
         self.lb_texto = T.rotulo(txt, texto.replace("\n", " ") if tem_botoes else texto, T.TINTA, 12.5, anchor="w",
                                  justify="left", wraplength=330 if tem_botoes else 520)
         self.lb_texto.pack(anchor="w", pady=(2, 0))
         if nov is not None and nov.mais_nova:
-            b = ctk.CTkFrame(topo, fg_color="transparent")
-            b.pack(side="right")
+            self.botoes = b = ctk.CTkFrame(topo, fg_color="transparent")
+            b.grid(row=0, column=2, sticky="e")
             self.bt_depois = T.botao(b, "Depois", lambda: self.app.mostrar("semana"), width=86, height=42)
             self.bt_depois.pack(side="left", padx=(0, 8))
             self.bt_instalar = T.botao(b, "Instalar agora", self.baixar_e_instalar, "primario", width=134, height=42)
@@ -335,6 +364,7 @@ class PaginaAtualizacoes(Pagina):
             if self._ocupado:
                 self.bt_instalar.configure(state="disabled")
                 self.bt_depois.configure(state="disabled")
+            self._caber_topo()
         self.barra = ctk.CTkProgressBar(corpo, height=10, progress_color=T.OBRIG, fg_color=T.LINHA)
         self.barra.set(0)
         if self._baixando:

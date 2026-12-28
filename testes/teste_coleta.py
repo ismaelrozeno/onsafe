@@ -8,6 +8,7 @@ O banco e a pasta dos relatórios são temporários: nada do computador de verda
 
 import sys
 import tempfile
+import threading
 from datetime import date, datetime
 from pathlib import Path
 
@@ -15,7 +16,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
 
 from onsafe import coleta, nuvem  # noqa: E402
-from onsafe.coletor import ErroOnSafety, PrecisaLogin, Visita  # noqa: E402
+from onsafe.coletor import ErroOnSafety, LeituraCancelada, PrecisaLogin, Visita  # noqa: E402
 from onsafe.leitor_auditoria import Auditoria  # noqa: E402
 
 ok = 0
@@ -45,6 +46,9 @@ visita_ruim = None     # simula uma visita com relatório vazio
 
 
 class OnSafetyFalsa:
+    def __init__(self, parar=None):
+        pass
+
     def __enter__(self):
         if falhar_login:
             # o mesmo erro do coletor de verdade quando não tem login salvo
@@ -158,6 +162,41 @@ confere("coleta com erro fica anotada no banco", ultima["fim"] and "senha" in ul
 confere("coletas boas ficam sem erro",
         con.execute("SELECT COUNT(*) FROM coletas WHERE erro IS NULL AND fim IS NOT NULL").fetchone()[0] == 7)
 con.close()
+
+# ── botão Cancelar ──
+falhar_login, visita_ruim = False, None
+BANCO2, coleta.PASTA = tmp / "cancelar.db", tmp / "coletas2"
+parar, passos = threading.Event(), []
+baixadas.clear()
+
+
+def cancela_na_2a_visita(texto, fracao):
+    passos.append(texto)
+    if "(2 de 2) " in texto + " " and texto.startswith("Baixando"):
+        parar.set()  # como o clique: chega no meio do download da 2ª visita da 1ª obra
+
+
+n = NuvemFalsa()
+try:
+    coleta.atualizar(SEMANA, cancela_na_2a_visita, sessao=n, parar=parar, caminho_banco=BANCO2)
+    confere("cancelar: sobe LeituraCancelada", False)
+except LeituraCancelada as e:
+    confere("cancelar: sobe LeituraCancelada, que não é erro da OnSafety", not isinstance(e, ErroOnSafety))
+confere("cancelar: não começou a 2ª obra", baixadas == ["v2", "v3"] and not any("765C" in t for t in passos))
+confere("cancelar: não calculou nem mandou para a nuvem", "Calculando as notas" not in passos and not n.pacotes)
+con = coleta.banco.conectar(BANCO2)
+confere("cancelar: o que já foi lido ficou no banco",
+        {r[0] for r in con.execute("SELECT id FROM visitas")} == {"v2", "v3"})
+r = con.execute("SELECT * FROM coletas").fetchone()
+confere("cancelar: fica anotado como cancelada", r["fim"] and r["erro"] == coleta.CANCELADA)
+con.execute("UPDATE coletas SET inicio = '2026-12-23T09:30:00'")
+con.commit()
+confere("cancelar: a busca sozinha não recomeça logo em seguida",
+        not coleta.precisa_coletar(con, datetime(2026, 12, 23, 10)))
+con.close()
+baixadas.clear()
+p = coleta.atualizar(SEMANA, parar=threading.Event(), caminho_banco=BANCO2)
+confere("depois de cancelar: a próxima só baixa o que faltou", sorted(baixadas) == ["v4", "v5"])
 
 # ── frases dos erros do navegador ──
 confere("leitura parou (sem falar de janela, que agora é escondida)",

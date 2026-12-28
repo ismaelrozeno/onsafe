@@ -479,7 +479,7 @@ class Confirmar(_Janela):
         if fazer is None:
             self.pe(acao, self.destroy, outro="")
         else:
-            self.pe(acao, self._sim, "vermelho" if cor == T.PROIB else "primario")
+            self.pe(acao, self._sim, {T.PROIB: "vermelho", T.SEG: "verde"}.get(cor, "primario"))
 
     def _sim(self):
         self.destroy()

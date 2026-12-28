@@ -1,3 +1,3 @@
-# O que o robô já mudou
+# O que a IA do SESMT já mudou
 
-O OnSafe escreve aqui, sozinho, cada mudança publicada pelo robô. O time e o próprio robô leem este arquivo.
+O OnSafe escreve aqui, sozinho, cada mudança publicada pela IA do SESMT. O time e a própria IA leem este arquivo.

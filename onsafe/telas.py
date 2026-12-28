@@ -72,6 +72,22 @@ def legenda_padrao(frame, ano=False, mes=False):
     T.rotulo(frame, "cores da NR-26 · clique na célula para ver ou marcar à mão", T.FRACO, 11).pack(side="right")
 
 
+def botao_da_leitura(bt, app, parado: str):
+    """O mesmo botão busca e cancela: azul parado; vermelho "Cancelar" enquanto lê a OnSafety.
+    parado: o texto de quando não está lendo."""
+    if bt is None or not bt.winfo_exists():
+        return
+    fase = app.fase_leitura()
+    if fase is None:
+        bt.configure(text=parado, state="normal", command=app.coletar, **T.estilo_botao("primario"))
+    elif fase in ("lendo", "cancelando"):
+        bt.configure(text="Cancelar" if fase == "lendo" else "Cancelando…", command=app.cancelar_leitura,
+                     state="normal" if fase == "lendo" else "disabled", **T.estilo_botao("perigo"))
+    else:
+        bt.configure(text="Lendo…" if fase == "abrindo" else "Terminando…", state="disabled",
+                     **T.estilo_botao("primario"))
+
+
 class Pagina(ctk.CTkFrame):
     titulo = ""
 
@@ -89,9 +105,7 @@ class Pagina(ctk.CTkFrame):
         pass
 
     def ocupado(self, sim: bool):
-        bt = getattr(self, "bt_coletar", None)
-        if bt is not None and bt.winfo_exists():
-            bt.configure(state="disabled" if sim else "normal", text="Lendo…" if sim else "Atualizar da OnSafety")
+        botao_da_leitura(getattr(self, "bt_coletar", None), self.app, "Atualizar da OnSafety")
 
     def _botao_coletar(self, frame):
         self.bt_coletar = T.botao(frame, "Atualizar da OnSafety", self.app.coletar, "primario", width=170)
@@ -887,13 +901,16 @@ class PaginaConfiguracoes(Pagina):
                         ).fetchone()
         linha = ctk.CTkFrame(c, fg_color="transparent")
         linha.pack(anchor="w")
+        from onsafe.coleta import CANCELADA
         ok = r is not None and not r["erro"]
-        item_legenda(linha, "no_prazo" if ok else ("pendente" if r else "a_fazer"),
-                     "Lendo normalmente" if ok else ("A última leitura falhou" if r else "Ainda não leu"))
+        cancelada = r is not None and r["erro"] == CANCELADA
+        item_legenda(linha, "no_prazo" if ok else ("pendente" if r and not cancelada else "a_fazer"),
+                     "Lendo normalmente" if ok else "A última leitura foi cancelada" if cancelada else
+                     "A última leitura falhou" if r else "Ainda não leu")
         if r:
             T.rotulo(c, f"Última busca: {datetime.fromisoformat(r['fim']):%d/%m/%Y às %H:%M}", T.TINTA, 12.5
                      ).pack(anchor="w", pady=(6, 0))
-            if r["erro"]:
+            if r["erro"] and not cancelada:
                 T.rotulo(c, r["erro"], T.PROIB, 12, wraplength=330, justify="left").pack(anchor="w")
         from onsafe import coletor
         salvo = coletor.ler_login()
@@ -932,9 +949,7 @@ class PaginaConfiguracoes(Pagina):
         self.app.mostrar("configuracoes")
 
     def ocupado(self, sim: bool):
-        bt = getattr(self, "bt_coletar", None)
-        if bt is not None and bt.winfo_exists():
-            bt.configure(state="disabled" if sim else "normal", text="Lendo…" if sim else "Buscar agora")
+        botao_da_leitura(getattr(self, "bt_coletar", None), self.app, "Buscar agora")
         for nome in ("bt_login", "bt_sair_os"):  # não troca o login no meio de uma busca
             b = getattr(self, nome, None)
             if b is not None and b.winfo_exists():

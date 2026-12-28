@@ -37,7 +37,7 @@ PROTEGIDOS = {"__init__.py", "__main__.py", "atualizador.py", "atualizacoes.py",
               "entrada.py", "coletor.py", "previa.py", "robo.py", "robo_tela.py", "robo_nuvem.py",
               "recursos/robo-instrucoes.md", "recursos/robo-historico.md"}
 TIPOS = {".py", ".md", ".png", ".ico"}
-AUTOR = ["-c", "user.name=Robô do OnSafe", "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com"]
+AUTOR = ["-c", "user.name=IA do SESMT", "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com"]
 BRASILIA = timezone(timedelta(hours=-3))  # as máquinas do GitHub usam o horário de Londres
 
 
@@ -127,7 +127,7 @@ def preparar():
     if p["tipo"] == "mudanca":
         historico = ler(alvo, HISTORICO)
         if not historico.startswith(hist_base.rstrip()):
-            raise Recusa("a mudança apagou parte do histórico do robô.")
+            raise Recusa("a mudança apagou parte do histórico da IA do SESMT.")
         # do CHANGELOG só interessa o que está em "Próxima versão": as versões antigas ficam como estão no ar
         notas = publicador.secao_proxima(ler(alvo, CHANGELOG)) or "### Melhorias\n- **Ajuste no programa:** " \
             "mudança pedida por um administrador."
@@ -142,7 +142,7 @@ def preparar():
 
     git("add", "-A", "--", "onsafe", CHANGELOG)
     git(*AUTOR, "commit", "-q", "-m", f"OnSafe {p['versao']}: "
-        + ("mudança feita pelo robô" if p["tipo"] == "mudanca" else f"desfaz a {atual}") + f"\n\nPedido {p['id']}")
+        + ("mudança feita pela IA do SESMT" if p["tipo"] == "mudanca" else f"desfaz a {atual}") + f"\n\nPedido {p['id']}")
     commit = git("rev-parse", "HEAD")
     git("push", "-q", "origin", f"+{commit}:refs/heads/pronta/{p['id']}")
     git("checkout", "-q", "--detach", "origin/main")
