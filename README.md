@@ -40,7 +40,7 @@ pip install -r requirements.txt
 
 O Playwright usa o Edge que já vem no Windows; não precisa baixar navegador.
 
-## Robô: a parte da nuvem
+## IA do SESMT: a parte da nuvem
 
 O administrador pede a mudança dentro do OnSafe; o ChatGPT ou o Claude altera uma cópia do código no computador dele.
 Ao enviar, o caminho é este:
@@ -56,19 +56,30 @@ Ao enviar, o caminho é este:
 
 1. Criar o repositório **privado** `ismaelrozeno/onsafe` e mandar este código para a `main`. Ela tem que estar na mesma
    versão que está publicada.
-2. Rodar `banco/supabase_04_robo.sql` no SQL Editor do Supabase.
+2. Rodar `banco/supabase_04_robo.sql` e depois `banco/supabase_05_instrucoes_robo.sql` no SQL Editor do Supabase.
 3. Criar no GitHub uma chave "fine-grained" só para `onsafe` e `onsafe-atualizacoes`, com **Contents** e **Actions** em
    "Read and write".
 4. Guardar essa chave em dois lugares: no Supabase (Edge Functions › Secrets) como `GITHUB_ROBO_TOKEN` e no GitHub
    (repositório `onsafe` › Settings › Secrets and variables › Actions) como `ONSAFE_PUBLICAR`.
 5. No Supabase, criar a função `robo` com o conteúdo de `banco/funcoes/robo/index.ts`.
-6. Publicar uma versão do OnSafe que já tenha o Robô.
+6. Publicar uma versão do OnSafe que já tenha a IA do SESMT.
+
+### Como a IA do SESMT e o time ficam sabendo das coisas
+
+| Caminho | Onde fica | Quando vale |
+|---|---|---|
+| Decisões do projeto → IA | `onsafe/recursos/robo-instrucoes.md` | Na próxima versão publicada |
+| Instruções dos administradores → IA | Supabase, `onsafe.robo_instrucoes` | No pedido seguinte, em todos os computadores |
+| Mudanças da IA → time | `onsafe/recursos/robo-historico.md` e `CHANGELOG.md`, na `main` | Assim que ela publica |
+
+Quem for mexer no OnSafe puxa a `main` e lê o histórico antes de começar. Nunca escrever senha, chave ou dado de pessoa
+nas instruções: elas vão para a OpenAI ou a Anthropic.
 
 ### Regras depois de ligado
 
 - A `main` é sempre o que está publicado. Trabalho no meio fica em outro galho (branch).
-- Antes de publicar pelo `ferramentas/publicar.py`, puxe a `main` (o robô pode ter publicado). Depois, mande o código:
-  enquanto a `main` estiver em outra versão, a nuvem não aceita mudança do robô.
+- Antes de publicar pelo `ferramentas/publicar.py`, puxe a `main` (a IA pode ter publicado). Depois, mande o código:
+  enquanto a `main` estiver em outra versão, a nuvem não aceita mudança da IA.
 - A lista de arquivos protegidos está em três lugares: `onsafe/robo.py`, `ferramentas/robo_ci.py` e
   `banco/funcoes/robo/index.ts`. O teste `testes/teste_robo_funcao.mjs` confere se combinam.
 

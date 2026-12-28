@@ -10,7 +10,7 @@ from onsafe.comum import criar_mutex, ja_esta_aberto, pedir_para_mostrar, regist
 
 def iniciar():
     if len(sys.argv) > 2 and sys.argv[1] in ("--previa", "--previa-conferir"):
-        # o Robô mostrando ou conferindo uma cópia alterada: não mexe no OnSafe que está aberto
+        # a IA do SESMT mostrando ou conferindo uma cópia alterada: não mexe no OnSafe que está aberto
         from onsafe import previa
         previa.abrir(sys.argv[2], sys.argv[3] if sys.argv[1] == "--previa-conferir" else None)
         return

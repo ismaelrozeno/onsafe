@@ -28,6 +28,7 @@ import os
 import re
 import shutil
 import tempfile
+import threading
 import time
 from dataclasses import dataclass
 from datetime import datetime
@@ -48,6 +49,11 @@ ALVO_COFRE = "OnSafe:onsafety"  # nome do login da OnSafety no Gerenciador de Cr
 
 class ErroOnSafety(Exception):
     """Erro com mensagem já pronta para mostrar ao usuário."""
+
+
+class LeituraCancelada(Exception):
+    """A pessoa clicou em Cancelar no meio da leitura. Não é ErroOnSafety de propósito: erro de uma visita só
+    vira aviso e a leitura segue, e aqui ela tem que parar."""
 
 
 class PrecisaLogin(ErroOnSafety):
@@ -133,15 +139,22 @@ class SessaoOnSafety:
     visivel=True mostra a janela (só para a equipe investigar um problema)."""
 
     def __init__(self, email: str | None = None, senha: str | None = None, *, perfil: Path | None = None,
-                 visivel: bool = False, usar_janela_aberta: bool = True):
+                 visivel: bool = False, usar_janela_aberta: bool = True, parar: threading.Event | None = None):
         self.email, self.senha = email, senha
         self.perfil = perfil or PERFIL
         self.visivel = visivel
+        self.parar = parar  # a tela liga este sinal no botão Cancelar (ver _conferir_parar)
         self.usar_janela_aberta = usar_janela_aberta and bool(PORTA_TESTE)
         self._pw = None
         self._nav = None
         self._ctx = None
         self.aba: Page | None = None
+
+    def _conferir_parar(self):
+        """Chamado entre um passo e outro e dentro das esperas. O navegador só pode ser usado pela thread dele,
+        então a tela não o fecha: ela liga o sinal e a leitura sai sozinha por aqui."""
+        if self.parar is not None and self.parar.is_set():
+            raise LeituraCancelada
 
     # ── abrir e fechar ──
     def __enter__(self):
@@ -186,12 +199,14 @@ class SessaoOnSafety:
 
     def _garantir_login(self):
         """Abre a OnSafety. Se ela pedir login, preenche o e-mail e a senha sozinho (escondido)."""
+        self._conferir_parar()
         self.aba.goto(BASE + "/index.xhtml", wait_until="domcontentloaded", timeout=60000)
         if "login.xhtml" not in self.aba.url:
             return  # a sessão guardada ainda vale
         # o site às vezes entra sozinho em poucos segundos (login lembrado no navegador)
         fim = time.time() + 6
         while "login.xhtml" in self.aba.url and time.time() < fim:
+            self._conferir_parar()
             self.aba.wait_for_timeout(1000)
         if "login.xhtml" not in self.aba.url:
             return
@@ -210,6 +225,7 @@ class SessaoOnSafety:
 
         fim = time.time() + 60
         while "login.xhtml" in self.aba.url:
+            self._conferir_parar()
             if time.time() > fim:
                 raise ErroOnSafety("A OnSafety não terminou o login em 1 minuto. Confira a internet e tente de novo.")
             # verificação em 2 etapas: o site abre o campo do código
@@ -227,6 +243,7 @@ class SessaoOnSafety:
 
     # ── ajudantes dos campos do PrimeFaces ──
     def _abrir_auditoria(self):
+        self._conferir_parar()
         self.aba.goto(TELA_AUDITORIA, wait_until="domcontentloaded", timeout=60000)
         self.aba.wait_for_selector(f"[id='{F}:historicos']", state="attached", timeout=30000)
         self.aba.wait_for_timeout(1200)
@@ -239,6 +256,7 @@ class SessaoOnSafety:
         continuava com a obra da última vez (ele lembra a escolha) e todas as obras vinham com a lista
         de visitas da 171C. Por isso: escolhe, dispara o aviso e espera a RESPOSTA do servidor para esse
         campo (só esperar a fila do PrimeFaces não basta: às vezes o pedido sai depois da checagem)."""
+        self._conferir_parar()
         id_campo = f"{F}:{campo}"
         widget = "Object.values(PrimeFaces.widgets).find(w => w && w.id === id)"
         avisa = self.aba.evaluate(
@@ -306,6 +324,7 @@ class SessaoOnSafety:
             self.aba.click("button:has-text('Emitir Relatório')")
             fim = time.time() + 180
             while not baixados:
+                self._conferir_parar()
                 if time.time() > fim:
                     raise ErroOnSafety("A OnSafety não entregou o relatório em 3 minutos.")
                 msg = self.aba.evaluate("() => [...document.querySelectorAll('.ui-messages-error, "

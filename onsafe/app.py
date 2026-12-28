@@ -13,6 +13,7 @@ import json
 import sqlite3
 import sys
 import threading
+import time
 import tkinter as tk
 from datetime import date, datetime
 from tkinter import messagebox
@@ -110,7 +111,7 @@ class ItemMenu(ctk.CTkFrame):
         self.cv = tk.Canvas(self, width=18 * S, height=18 * S, highlightthickness=0, bd=0, bg=T.CHAPA)
         self.cv.pack(side="left", padx=(10, 9))
         self.lb = T.rotulo(self, texto, T.TINTA, 13.5, "semi", anchor="w")
-        self.lb.pack(side="left", fill="x", expand=True)
+        self.lb.pack(side="left", fill="x", expand=True, padx=(0, 4))  # 4: não cobrir o contorno
         self.selo = ctk.CTkLabel(self, text="", width=22, height=22, corner_radius=11, fg_color=T.ATEN,
                                  text_color=T.ESCURO, font=T.fonte(11.5, "bold"))
         for w in (self, self.cv, self.lb, self.selo):
@@ -125,6 +126,10 @@ class ItemMenu(ctk.CTkFrame):
         self.cv.configure(bg=fundo)
         self.cv.delete("all")
         desenhar_icone(self.cv, self.chave, texto)
+
+    def contornar(self, ligado: bool):
+        """Contorno azul: o painel deste item está aberto (o azul cheio é da tela que está à vista)."""
+        self.configure(border_width=2 if ligado else 0, border_color=T.letra(T.OBRIG))
 
     def numero(self, n: str | None):
         if n:
@@ -170,9 +175,8 @@ class App(ctk.CTk):
         self._sincronizando = False
         self.tela_conta = None
         self._dialogo_senha = None
-        self.robo = None            # a conversa com o Robô (robo.Conversa): vive fora da tela
+        self.robo = None            # a conversa com a IA do SESMT (robo.Conversa): vive fora da tela
         self.painel_robo = None     # o painel aberto (robo_tela.PainelRobo)
-        self.robo_modo = "normal"   # normal, grande ou tira
         self._cresceu = 0           # quanto a janela cresceu para caber o painel
         from onsafe.comum import criar_evento_mostrar
         self._evento = criar_evento_mostrar()
@@ -187,6 +191,7 @@ class App(ctk.CTk):
             self.cfg["versao_vista"] = VERSAO
             salvar_config(self.cfg)
         self._construir(primeira)
+        self.bind("<Configure>", lambda e: self._lugar_painel() if e.widget is self else None, add="+")
         self.after(800, self.paginas["atualizacoes"].iniciar_automatico)
         self.after(300, self._atender_pedidos)
         self.abrir_conta()
@@ -306,7 +311,7 @@ class App(ctk.CTk):
             self.itens[chave].pack(side="bottom", fill="x", padx=9, pady=(0, 10 if chave == "configuracoes" else 6))
         # só o administrador vê (o _menu_usuarios põe e tira); fica logo acima de Atualizações
         self.itens["usuarios"] = ItemMenu(menu, "usuarios", "Usuários", self.mostrar)
-        self.itens["robo"] = ItemMenu(menu, "robo", "Robô", lambda _: self.alternar_robo())
+        self.itens["robo"] = ItemMenu(menu, "robo", "IA do SESMT", lambda _: self.alternar_robo())
         T.rotulo(menu, f"versão {VERSAO}", T.FRACO, 10.5).pack(side="bottom", pady=(0, 6))
 
         # placa de título
@@ -364,12 +369,10 @@ class App(ctk.CTk):
     def selo_usuarios(self, n: int):
         self.itens["usuarios"].numero(str(n) if n else None)
 
-    # ── Robô (só administrador): a coluna de conversa à direita ──
+    # ── IA do SESMT (só administrador): a coluna de conversa à direita ──
     def alternar_robo(self):
         if self.painel_robo is None:
             self.abrir_robo()
-        elif self.robo_modo == "tira":
-            self.robo_tamanho("normal")
         else:
             self.fechar_robo()
 
@@ -379,36 +382,60 @@ class App(ctk.CTk):
         if self.robo is None:
             from onsafe.robo import Conversa
             self.robo = Conversa()
-        self.robo_modo = "normal"
+            self._olhar_robo(self.robo)
         self._por_painel()
 
     def _por_painel(self):
         from onsafe.robo_tela import PainelRobo
         self.painel_robo = PainelRobo(self, self.robo)
-        self.painel_robo.grid(row=0, column=2, rowspan=3, sticky="ns", padx=(0, 18), pady=14)
+        self.itens["robo"].contornar(True)
         self._ajustar_janela()
+        self.update_idletasks()
+        self._lugar_painel()
 
-    def robo_tamanho(self, modo: str):
-        self.robo_modo = modo
-        if self.painel_robo is not None:
-            self.painel_robo.destroy()
-            self._por_painel()
+    def _olhar_robo(self, conversa):
+        """Com o painel fechado, o número no menu lembra que há uma mudança pronta esperando a pessoa decidir."""
+        if self.robo is not conversa:  # saiu da conta
+            return
+        self.itens["robo"].numero("1" if conversa.fase == "pronto" else None)
+        self.after(500, self._olhar_robo, conversa)
 
     def fechar_robo(self):
-        """Só esconde o painel: o que o Robô estiver fazendo continua."""
+        """Só esconde o painel: o que a IA estiver fazendo continua, e o item do menu traz a conversa de volta."""
         if self.painel_robo is not None:
             self.painel_robo.destroy()
             self.painel_robo = None
+            self.itens["robo"].contornar(False)
             self._ajustar_janela()
 
+    def _lugar_painel(self, _=None):
+        """Ao lado das telas; se sobrar menos de 1180 para elas, por cima, encostado na direita, sem apertar nada."""
+        p = self.painel_robo
+        if p is None:
+            return
+        from onsafe import robo_tela as RT
+        cima = self.winfo_width() / T.ESCALA - 18 - RT.LARGURA < 1180
+        if cima:
+            p.configure(width=RT.LARGURA + 2 * RT.MARGEM, height=self.winfo_height() / T.ESCALA - 28 + 2 * RT.MARGEM)
+        if cima == p.por_cima:
+            return
+        p.por_cima = cima
+        p.contorno(RT.MARGEM if cima else 0)
+        if cima:
+            p.grid_forget()
+            p.place(relx=1, x=RT.MARGEM - 18, y=14 - RT.MARGEM, anchor="ne")
+            p.lift()
+        else:
+            p.place_forget()
+            p.configure(width=RT.LARGURA)
+            p.grid(row=0, column=2, rowspan=3, sticky="ns", padx=(0, 18), pady=14)
+
     def _ajustar_janela(self):
-        """O painel entra do lado de fora: a janela cresce o tanto dele, se couber na tela. Se não couber (ou
-        estiver maximizada), ele entra por dentro e as telas ficam mais estreitas."""
+        """O painel entra do lado de fora: a janela cresce o tanto dele, até onde couber na tela."""
         if self.state() != "normal":
             return
         from onsafe import robo_tela as RT
-        quer = 0 if self.painel_robo is None else 18 + {"tira": RT.TIRA, "grande": RT.LARGURA_GRANDE
-                                                         }.get(self.robo_modo, RT.LARGURA)
+        quer = 0 if self.painel_robo is None else 18 + RT.LARGURA
         tam, x, y = self.geometry().replace("+-", "+").split("+")
         w, h = (int(v) for v in tam.split("x"))
         w0, x = w - self._cresceu, int(x)
@@ -491,6 +518,7 @@ class App(ctk.CTk):
         if self.atual is self.paginas.get("usuarios"):  # esta página não vem da OnSafety
             self.status("")
             return
+        from onsafe.coleta import CANCELADA
         try:
             from onsafe import banco
             con = banco.conectar()
@@ -500,11 +528,13 @@ class App(ctk.CTk):
             con.close()
         except Exception:  # noqa: BLE001
             r, ultima = None, None
-        quando = _quando(r["fim"] if r else ultima)
+        quando = _quando(r["fim"] if r and r["erro"] != CANCELADA else ultima)  # cancelada não conta como busca
         self._texto_ultima = f"Última busca: {quando}" if quando else ""
         if self.bandeja is not None:
             self.bandeja.atualizar_menu()
-        if r and r["erro"]:
+        if r and r["erro"] == CANCELADA:
+            self.status(f"Leitura cancelada {_quando(r['fim'])}. O que já foi lido ficou guardado.", T.OBRIG)
+        elif r and r["erro"]:
             self.status(f"A última leitura da OnSafety falhou ({_quando(r['fim'])}). Clique em Atualizar.",
                         T.PROIB)
         elif r or ultima:
@@ -531,21 +561,20 @@ class App(ctk.CTk):
             from onsafe.telas import DialogoOnSafety
             DialogoOnSafety(self, ao_entrar=self.coletar)
             return
-        estado = {"texto": "Abrindo a OnSafety", "p": 0.0}
+        estado = {"texto": "Abrindo a OnSafety", "p": 0.0, "parar": threading.Event(), "comeco": time.monotonic()}
         self._coleta = estado
         self._coleta_auto = auto
         self.barra.set(0)
         self.barra.pack(side="left", padx=(12, 0))
         semana, sessao = self.semana, self.sessao
-        for p in self.paginas.values():
-            getattr(p, "ocupado", lambda _: None)(True)
+        self._mostrar_fase()
 
         def progresso(texto, fracao):
             estado["texto"], estado["p"] = texto, fracao
 
         def trabalho():
             try:
-                estado["painel"] = coleta.atualizar(semana, progresso, sessao=sessao)
+                estado["painel"] = coleta.atualizar(semana, progresso, sessao=sessao, parar=estado["parar"])
             except Exception as e:  # noqa: BLE001
                 estado["erro"] = e
 
@@ -553,7 +582,10 @@ class App(ctk.CTk):
         t.start()
 
         def acompanhar():
-            self.status(estado["texto"] + "…", T.OBRIG)
+            self.status("Cancelando a leitura…" if self.fase_leitura() == "cancelando" else estado["texto"] + "…",
+                        T.OBRIG)
+            if estado["fase"] != self.fase_leitura():
+                self._mostrar_fase()
             self.barra.set(estado["p"])
             if t.is_alive():
                 self.after(200, acompanhar)
@@ -562,15 +594,44 @@ class App(ctk.CTk):
 
         acompanhar()
 
+    def fase_leitura(self) -> str | None:
+        """None = parado. "abrindo": o 1º segundo, para um clique duplo em Atualizar não cancelar na hora.
+        "terminando": já leu tudo, só falta calcular e mandar para a nuvem."""
+        from onsafe.coleta import FIM_LEITURA
+        e = self._coleta
+        if not e:
+            return None
+        if e["p"] >= FIM_LEITURA:
+            return "terminando"
+        if e["parar"].is_set():
+            return "cancelando"
+        return "lendo" if time.monotonic() - e["comeco"] >= 1 else "abrindo"
+
+    def _mostrar_fase(self):
+        if self._coleta:
+            self._coleta["fase"] = self.fase_leitura()
+        for p in self.paginas.values():
+            getattr(p, "ocupado", lambda _: None)(bool(self._coleta))
+
+    def cancelar_leitura(self):
+        """Botão Cancelar: a leitura sai sozinha no próximo passo, em alguns segundos."""
+        if self.fase_leitura() != "lendo":
+            return
+        self._coleta["parar"].set()
+        self.status("Cancelando a leitura…", T.OBRIG)
+        self._mostrar_fase()
+
     def _coletado(self, estado):
-        from onsafe.coletor import ErroOnSafety, PrecisaLogin
+        from onsafe.coletor import ErroOnSafety, LeituraCancelada, PrecisaLogin
         self._coleta = None
         silencioso = self._coleta_auto or self.escondido()
         self.barra.pack_forget()
-        for p in self.paginas.values():
-            getattr(p, "ocupado", lambda _: None)(False)
+        self._mostrar_fase()
         if "erro" in estado:
             e = estado["erro"]
+            if isinstance(e, LeituraCancelada):
+                self.recarregar(sincronizar=False)  # a frase "Leitura cancelada…" vem do _status_padrao
+                return
             if isinstance(e, PrecisaLogin):
                 # senha trocada ou login esquecido: pede de novo aqui dentro e, se der certo, busca de novo
                 self.recarregar(sincronizar=False)
@@ -787,7 +848,6 @@ class App(ctk.CTk):
     def _ciclo(self):
         """Volta de fundo: a cada minuto confere; a cada 5 minutos traz os avisos, busca a OnSafety se já está
         na hora e manda o que mudou para a nuvem."""
-        import time
         try:
             if self.entrou and time.time() - self._ultimo_ciclo >= 290:
                 self._ultimo_ciclo = time.time()

@@ -5,8 +5,14 @@ O texto de "Próxima versão" vira as novidades da página Atualizações do pro
 
 ## Próxima versão
 
+## 0.3.0 — 28/12/2026
+
 ### Novo
-- **Robô (só para o administrador):** no menu, logo acima de Usuários. Abre uma conversa ao lado da janela: conecte a sua conta do ChatGPT ou do Claude, escreva o que quer mudar no OnSafe e veja como ficou antes de enviar. A mudança sai como versão nova em Atualizações, e dá para desfazer.
+- **IA do SESMT (só para o administrador):** no menu, logo acima de Usuários. Abre uma conversa ao lado da janela: conecte a sua conta do ChatGPT ou do Claude, escreva o que quer mudar no OnSafe e veja como ficou antes de enviar. A mudança sai como versão nova em Atualizações, e dá para desfazer. O que for escrito em Instruções vale para todos os administradores.
+- **Cancelar a leitura da OnSafety:** enquanto o programa lê as obras, o botão Atualizar vira Cancelar. O que já foi lido fica guardado, e os relatórios já baixados não são baixados de novo na próxima vez.
+
+### Correções
+- **Botão Instalar agora sempre à vista:** em janela pequena ele sumia da página Atualizações. Agora desce para baixo do texto.
 
 ## 0.2.0 — 28/12/2026
 

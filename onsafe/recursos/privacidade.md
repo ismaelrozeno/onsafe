@@ -22,7 +22,7 @@ Versão 2026-12-28. Rascunho da equipe: só vale depois da revisão do jurídico
 - **O login da OnSafety:** fica só no cofre do Windows do seu computador. Não vai para a nuvem do OnSafe.
 - Não pedimos CPF, telefone, foto nem localização.
 
-- **Dos pedidos ao Robô (só administradores):** o que você pediu, o resumo do que mudou, a versão e quando.
+- **Dos pedidos à IA do SESMT (só administradores):** o que você pediu, o resumo do que mudou, a versão e quando. Também as instruções que você salvou para ela.
 
 ## Para que usamos
 - Para você entrar e para saber quem fez cada marca.
@@ -38,11 +38,11 @@ Versão 2026-12-28. Rascunho da equipe: só vale depois da revisão do jurídico
 - Só quem tem conta liberada pelo administrador do OnSafe. Toda a equipe liberada vê as mesmas obras da Regional DF e quem marcou cada item.
 - Os dados da sua conta (nome, e-mail, função) só você e os administradores veem.
 - Quem faz o programa só olha os dados para corrigir um problema ou quando você pedir ajuda.
-- Não passamos os dados para ninguém fora da empresa, a não ser por obrigação da lei ou no caso do Robô, logo abaixo.
+- Não passamos os dados para ninguém fora da empresa, a não ser por obrigação da lei ou no caso da IA do SESMT, logo abaixo.
 
-## Robô (só administradores)
-- O administrador que usar o Robô liga a própria conta do ChatGPT (OpenAI) ou do Claude (Anthropic). O que ele escreve na conversa e o código do programa vão para essa empresa, fora do Brasil, pelas regras da conta dele.
-- O OnSafe não manda para o Robô as visitas, as notas, os nomes dos técnicos nem as contas da equipe. Por isso, não escreva dados de pessoas na conversa.
+## IA do SESMT (só administradores)
+- O administrador que usar a IA do SESMT liga a própria conta do ChatGPT (OpenAI) ou do Claude (Anthropic). O que ele escreve na conversa, as instruções salvas pelos administradores e o código do programa vão para essa empresa, fora do Brasil, pelas regras da conta dele.
+- O OnSafe não manda para a IA do SESMT as visitas, as notas, os nomes dos técnicos nem as contas da equipe. Por isso, não escreva dados de pessoas na conversa.
 - A senha do ChatGPT ou do Claude é digitada na página da própria empresa. O OnSafe não vê nem guarda.
 
 ## Por quanto tempo

@@ -60,7 +60,7 @@ confere("quem não é administrador é barrado antes de chegar no GitHub", r.sta
 zerar({ admin: null }); r = await enviar();
 confere("login vencido", r.status === 401 && /sessão expirou/.test(r.j.erro), r);
 zerar(); r = await pedir({ acao: "codigo" }, { ...AMB, GITHUB_ROBO_TOKEN: undefined });
-confere("sem a chave configurada: ainda não está ligado", r.status === 503 && /não está ligado/.test(r.j.erro), r);
+confere("sem a chave configurada: ainda não está ligada", r.status === 503 && /não está ligada/.test(r.j.erro), r);
 zerar(); r = await pedir({ acao: "apagar tudo" });
 confere("pedido desconhecido", r.status === 400, r);
 

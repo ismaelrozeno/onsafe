@@ -94,19 +94,23 @@ def campo(mestre, **kw) -> ctk.CTkEntry:
     return ctk.CTkEntry(mestre, **kw)
 
 
-def botao(mestre, texto, comando, tipo="normal", **kw) -> ctk.CTkButton:
-    """primario = azul cheio; normal = contorno escuro em cima da chapa; perigo = vermelho."""
-    estilos = {
+def estilo_botao(tipo: str) -> dict:
+    """As cores de cada tipo. Serve também para trocar o tipo de um botão pronto: bt.configure(**estilo_botao(x))."""
+    return {
         "primario": dict(fg_color=OBRIG, hover_color="#004a92", text_color="white", border_width=0),
         "verde": dict(fg_color=SEG, hover_color="#006b31", text_color="white", border_width=0),
         "normal": dict(fg_color=CHAPA, hover_color=HOVER, text_color=TINTA, border_width=2,
                        border_color=TINTA),
         "perigo": dict(fg_color=CHAPA, hover_color=HOVER_PERIGO, text_color=letra(PROIB),
                        border_width=2, border_color=PROIB),
-    }
+    }[tipo]
+
+
+def botao(mestre, texto, comando, tipo="normal", **kw) -> ctk.CTkButton:
+    """primario = azul cheio; normal = contorno escuro em cima da chapa; perigo = vermelho."""
     kw.setdefault("height", 36)
     kw.setdefault("corner_radius", 6)
-    return ctk.CTkButton(mestre, text=texto, command=comando, font=fonte(13.5, "semi"), **estilos[tipo], **kw)
+    return ctk.CTkButton(mestre, text=texto, command=comando, font=fonte(13.5, "semi"), **estilo_botao(tipo), **kw)
 
 
 class Placa(ctk.CTkFrame):
@@ -154,6 +158,11 @@ def simbolo(cv: tk.Canvas, x: float, y: float, situacao: str | None, escala: flo
         cv.create_oval(x - r, y - r, x + r, y + r, fill="white", outline=PROIB, width=3.2 * s)
         d = r * 0.68
         cv.create_line(x - d, y - d, x + d, y + d, fill=PROIB, width=3.2 * s)
+    elif situacao == "agora":  # o passo de agora, no painel da IA do SESMT: quadrado azul vazado com o miolo cheio
+        azul = letra(OBRIG)
+        _retangulo_redondo(cv, x - 10 * s, y - 10 * s, x + 10 * s, y + 10 * s, 4 * s, fill=azul, outline=azul)
+        _retangulo_redondo(cv, x - 7 * s, y - 7 * s, x + 7 * s, y + 7 * s, 2 * s, fill=CHAPA, outline=CHAPA)
+        cv.create_rectangle(x - 4 * s, y - 4 * s, x + 4 * s, y + 4 * s, fill=azul, outline=azul)
     elif situacao == "nao_se_aplica":
         cv.create_line(x - 8 * s, y, x + 8 * s, y, fill=NA, width=3 * s)
     elif situacao == "a_fazer":
