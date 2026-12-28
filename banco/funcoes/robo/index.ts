@@ -58,7 +58,7 @@ export async function atender(req: Request, amb: Ambiente, buscar: Buscar = fetc
   try {
     if (req.method !== "POST") throw new Recusa("Pedido inválido.", 405);
     const nuvem = new Nuvem(req, amb, buscar);
-    if (!(await nuvem.administrador())) throw new Recusa("Só o administrador do OnSafe muda o programa pelo robô.", 403);
+    if (!(await nuvem.administrador())) throw new Recusa("Só o administrador do OnSafe muda o programa pela IA do SESMT.", 403);
     const p = await req.json().catch(() => ({}));
     const git = new Git(amb, buscar);
     if (p.acao === "codigo") return await codigo(git);
@@ -69,7 +69,7 @@ export async function atender(req: Request, amb: Ambiente, buscar: Buscar = fetc
   } catch (e) {
     if (e instanceof Recusa) return responder({ erro: e.message }, e.status);
     console.error(e); // fica só no registro da nuvem; a tela não recebe detalhe técnico
-    return responder({ erro: "A nuvem do robô falhou. Tente de novo daqui a pouco." }, 500);
+    return responder({ erro: "A nuvem da IA do SESMT falhou. Tente de novo daqui a pouco." }, 500);
   }
 }
 
@@ -130,7 +130,7 @@ class Git {
   buscar: Buscar; token: string; repo: string; publico: string;
 
   constructor(amb: Ambiente, buscar: Buscar) {
-    if (!amb.GITHUB_ROBO_TOKEN) throw new Recusa("O robô ainda não está ligado na nuvem do OnSafe.", 503);
+    if (!amb.GITHUB_ROBO_TOKEN) throw new Recusa("A IA do SESMT ainda não está ligada na nuvem do OnSafe.", 503);
     this.buscar = buscar;
     this.token = amb.GITHUB_ROBO_TOKEN;
     this.repo = amb.ROBO_REPO_CODIGO ?? "ismaelrozeno/onsafe";
@@ -168,7 +168,7 @@ class Git {
     const publicada = (await r.json()).versao;
     if (publicada !== versao) {
       throw new Recusa(`O código guardado na nuvem é da versão ${versao}, mas a publicada é a ${publicada}. ` +
-        "Avise a equipe que faz o OnSafe antes de usar o robô.", 409);
+        "Avise a equipe que faz o OnSafe antes de usar a IA do SESMT.", 409);
     }
     return { commit, versao };
   }
@@ -217,7 +217,7 @@ export function conferirArquivos(arquivos: unknown): Arquivo[] {
     total += cru.length;
     if (total > MAX_BYTES) throw new Recusa("A mudança ficou grande demais. Divida em pedidos menores.");
     if (/\.(py|md)$/i.test(caminho) && SEGREDOS.some((s) => s.test(cru))) {
-      throw new Recusa("O código tem uma senha ou chave escrita nele. Peça ao robô para tirar antes de enviar.");
+      throw new Recusa("O código tem uma senha ou chave escrita nele. Peça à IA do SESMT para tirar antes de enviar.");
     }
   }
   if ([...vistos].every((c) => c === "changelog.md" || c === HISTORICO)) {
@@ -230,7 +230,7 @@ async function enviar(git: Git, nuvem: Nuvem, p: Record<string, unknown>) {
   const arquivos = conferirArquivos(p.arquivos);
   const { commit, versao } = await git.noAr();
   if (p.base !== commit) {
-    throw new Recusa("Saiu uma versão nova enquanto você fazia esta mudança. Descarte e peça de novo, para o robô " +
+    throw new Recusa("Saiu uma versão nova enquanto você fazia esta mudança. Descarte e peça de novo, para a IA do SESMT " +
       "partir do programa atual.", 409);
   }
   const id = await nuvem.abrir({
@@ -247,7 +247,7 @@ async function enviar(git: Git, nuvem: Nuvem, p: Record<string, unknown>) {
     const base = await git.pedir("GET", `/git/commits/${commit}`);
     const arvore = await git.pedir("POST", "/git/trees", { base_tree: base.tree.sha, tree });
     const foto = await git.pedir("POST", "/git/commits",
-      { message: `Mudança pedida ao robô (${id})`, tree: arvore.sha, parents: [commit] });
+      { message: `Mudança pedida à IA do SESMT (${id})`, tree: arvore.sha, parents: [commit] });
     await git.pedir("POST", "/git/refs", { ref: `refs/heads/robo/${id}`, sha: foto.sha });
     return await git.disparar({ id, tipo: "mudanca", base: commit, versao: subir(versao), volta: "" });
   });
@@ -258,7 +258,7 @@ async function desfazer(git: Git, nuvem: Nuvem, id: string) {
   if (alvo.etapa !== "publicada") throw new Recusa("Esta mudança não chegou a ser publicada.", 409);
   const { commit, versao } = await git.noAr();
   if (versao !== alvo.versao) {
-    throw new Recusa(`Já saiu a versão ${versao} depois desta mudança. Para desfazer só ela, peça ao robô.`, 409);
+    throw new Recusa(`Já saiu a versão ${versao} depois desta mudança. Para desfazer só ela, peça à IA do SESMT.`, 409);
   }
   const novo = await nuvem.abrir({
     tipo: "desfazer", base: commit, versao_antes: versao, versao: subir(versao), arquivos: alvo.arquivos,

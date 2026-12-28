@@ -37,7 +37,7 @@ API = "https://api.supabase.com/v1/projects"
 REF = re.match(r"https://([a-z0-9]+)\.supabase\.co", nuvem.URL).group(1)
 # nesta ordem: a parte 3 troca uma função que a parte 2 cria
 SQLS = [RAIZ / "banco" / "supabase_02_conta.sql", RAIZ / "banco" / "supabase_03_usuarios.sql",
-        RAIZ / "banco" / "supabase_04_robo.sql"]
+        RAIZ / "banco" / "supabase_04_robo.sql", RAIZ / "banco" / "supabase_05_instrucoes_robo.sql"]
 
 # Configuração do login (Auth) que a tela de cadastro precisa
 CONFIG_AUTH = {
