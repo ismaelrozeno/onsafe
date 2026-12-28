@@ -5,6 +5,12 @@ O texto de "Próxima versão" vira as novidades da página Atualizações do pro
 
 ## Próxima versão
 
+## 0.3.3 — 28/12/2026
+
+### Correções
+
+- **Janelinhas no meio**: os avisos e as perguntas agora abrem no meio do OnSafe, na mesma tela em que ele está. Antes, alguns abriam tortos, com um pedaço para fora.
+
 ## 0.3.2 — 28/12/2026
 
 ### Correções

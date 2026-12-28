@@ -141,6 +141,8 @@ class JanelaNovaVersao(ctk.CTkToplevel):
         T.botao(b, "Atualizar agora", self.atualizar, "primario", width=150, height=40).pack(side="right")
         T.botao(b, "Depois", self.depois, width=100, height=40).pack(side="right", padx=(0, 8))
         T.rotulo(b, "Também em Atualizações, no menu.", T.FRACO, 11.5).pack(side="left")
+        from onsafe.telas import centralizar
+        centralizar(self, app)
         self.after(150, self._focar)
 
     def _focar(self):
