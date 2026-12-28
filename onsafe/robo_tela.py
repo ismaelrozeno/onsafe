@@ -431,7 +431,7 @@ class PainelRobo(ctk.CTkFrame):
     def _mostrar_dica(self):
         vazio = self.texto.get("1.0", "end-1c") == ""
         if vazio and not self.dica.winfo_manager():
-            self.dica.place(x=13, y=9)
+            self.dica.place(x=17, y=12)  # ao lado do tracinho que pisca: por cima, a frase tapava ele
         elif not vazio and self.dica.winfo_manager():
             self.dica.place_forget()
 

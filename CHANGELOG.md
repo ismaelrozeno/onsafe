@@ -5,6 +5,12 @@ O texto de "Próxima versão" vira as novidades da página Atualizações do pro
 
 ## Próxima versão
 
+## 0.3.2 — 28/12/2026
+
+### Correções
+
+- **IA do SESMT**: o tracinho que pisca na caixa de escrever agora aparece inteiro. Antes, a frase cinza ficava por cima dele.
+
 ## 0.3.1 — 28/12/2026
 
 ### Correções
