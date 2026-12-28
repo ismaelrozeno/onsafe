@@ -5,6 +5,12 @@ O texto de "Próxima versão" vira as novidades da página Atualizações do pro
 
 ## Próxima versão
 
+## 0.3.1 — 28/12/2026
+
+### Correções
+
+- **IA do SESMT**: se a internet falhar enquanto o OnSafe baixa o programa do ChatGPT ou do Claude, o download continua de onde parou, em vez de dar erro e começar do zero.
+
 ## 0.3.0 — 28/12/2026
 
 ### Novo

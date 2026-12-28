@@ -108,12 +108,12 @@ def mais_recente(nov: Novidade | None) -> Novidade | None:
     return agora
 
 
-def _baixar_pedaco(url: str, parcial: Path, progresso) -> None:
+def _baixar_pedaco(url: str, parcial: Path, progresso, tempo: float = TEMPO_LIMITE_DOWNLOAD) -> None:
     """Uma tentativa: continua o arquivo .parcial de onde ele parou (pedido "Range" ao GitHub)."""
     ja = parcial.stat().st_size if parcial.exists() else 0
     cab = {"Range": f"bytes={ja}-"} if ja else {}
     try:
-        r = _abrir(url, cab, TEMPO_LIMITE_DOWNLOAD)
+        r = _abrir(url, cab, tempo)
     except urllib.error.HTTPError as e:
         if e.code == 416 and ja:  # "não tem mais nada depois daí": o arquivo já veio inteiro
             return
