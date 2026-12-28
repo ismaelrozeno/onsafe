@@ -9,7 +9,9 @@ Nenhuma chave de publicar ou do banco fica no programa: quem publica é a nuvem 
 
 from __future__ import annotations
 
+import errno
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -19,6 +21,7 @@ import sys
 import tarfile
 import threading
 import time
+import urllib.error
 import urllib.request
 import webbrowser
 from datetime import datetime
@@ -209,24 +212,61 @@ def _json(url: str) -> dict:
     return json.loads(_ler(url))
 
 
+REDE_PARADA = 30   # segundos sem chegar nada: larga a conexão e continua numa nova
+QUEDAS_SEGUIDAS = 6  # quedas sem avançar nada antes de desistir
+QUEDAS_NO_TOTAL = 40
+
+
+def _baixar_tudo(url: str, parcial: Path, progresso, parar: threading.Event):
+    """Baixa até o fim. Se a internet cair ou parar no meio, continua de onde parou em vez de recomeçar."""
+    from onsafe import atualizador
+
+    def passo(parte):
+        if parar.is_set():
+            raise ErroRobo("A instalação foi cancelada.", "parado")
+        progresso(parte)
+
+    seguidas = 0
+    for _ in range(QUEDAS_NO_TOTAL):
+        antes = parcial.stat().st_size if parcial.exists() else 0
+        try:
+            return atualizador._baixar_pedaco(url, parcial, passo, REDE_PARADA)
+        except (OSError, http.client.HTTPException) as e:
+            if getattr(e, "errno", None) == errno.ENOSPC or isinstance(e, urllib.error.HTTPError) and e.code < 500:
+                raise  # disco cheio ou endereço recusado: insistir não resolve
+            erro = e
+        avancou = parcial.exists() and parcial.stat().st_size > antes
+        seguidas = 0 if avancou else seguidas + 1
+        if seguidas >= QUEDAS_SEGUIDAS:
+            break
+        if parar.wait(min(2 ** seguidas, 15)):
+            raise ErroRobo("A instalação foi cancelada.", "parado")
+    registrar_erro(erro, "baixar o programa da IA")
+    raise ErroRobo("A internet caiu muitas vezes durante o download. O que já veio ficou guardado: clique em "
+                   "Conectar de novo para continuar de onde parou.")
+
+
 def instalar(prov: Provedor, progresso, parar: threading.Event):
     """Baixa do endereço oficial, confere a assinatura do arquivo (SHA-256) e só então põe no lugar."""
     pasta = PASTA / "programas"
     pasta.mkdir(parents=True, exist_ok=True)
-    parcial, novo, destino = pasta / f"{prov.chave}.parcial", pasta / f"{prov.chave}.novo", pasta / prov.chave
+    parcial, novo, destino = None, pasta / f"{prov.chave}.novo", pasta / prov.chave
+    guardar = False  # o pedaço baixado só fica quando dá para continuar depois
     try:
         url, certo = prov.origem()
-        soma, lido = hashlib.sha256(), 0
-        with _abrir(url, 60) as r, parcial.open("wb") as f:
-            total = int(r.headers.get("Content-Length") or prov.tamanho * 1_000_000)
-            while pedaco := r.read(1 << 20):
-                if parar.is_set():
-                    raise ErroRobo("A instalação foi cancelada.", "parado")
-                f.write(pedaco)
-                soma.update(pedaco)
-                lido += len(pedaco)
-                progresso(min(lido / total, 1.0))
-        if soma.hexdigest().lower() != certo.lower():
+        # o nome leva a assinatura: pedaço de uma versão nunca é continuado com outra
+        parcial = pasta / f"{prov.chave}-{certo[:12].lower()}.parcial"
+        for velho in pasta.glob(f"{prov.chave}*.parcial"):
+            if velho != parcial:
+                velho.unlink(missing_ok=True)
+        try:
+            _baixar_tudo(url, parcial, progresso, parar)
+        except ErroRobo as e:
+            guardar = e.tipo != "parado"
+            raise
+        with parcial.open("rb") as f:
+            soma = hashlib.file_digest(f, "sha256").hexdigest()
+        if soma != certo.lower():
             raise ErroRobo("O arquivo baixado veio diferente do original e foi apagado. Tente de novo.")
         shutil.rmtree(novo, ignore_errors=True)
         novo.mkdir()
@@ -239,11 +279,12 @@ def instalar(prov: Provedor, progresso, parar: threading.Event):
             raise ErroRobo(f"O pacote do {prov.nome} mudou de formato. Avise quem cuida do OnSafe.")
         shutil.rmtree(destino, ignore_errors=True)
         os.replace(novo, destino)
-    except (OSError, tarfile.TarError) as e:
+    except (OSError, http.client.HTTPException, tarfile.TarError) as e:
         registrar_erro(e, f"instalar {prov.nome}")
         raise ErroRobo(f"Não consegui baixar o programa do {prov.nome}. Confira a internet e o espaço no disco.") from e
     finally:
-        parcial.unlink(missing_ok=True)
+        if parcial and not guardar:
+            parcial.unlink(missing_ok=True)
         shutil.rmtree(novo, ignore_errors=True)
 
 
