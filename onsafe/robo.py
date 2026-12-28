@@ -1,5 +1,5 @@
 """
-Robô do OnSafe (só para administrador): a pessoa pede uma mudança e o ChatGPT ou o Claude altera o programa.
+IA do SESMT (só para administrador): a pessoa pede uma mudança e o ChatGPT ou o Claude altera o programa.
 
 Quem trabalha é o programa oficial de cada empresa (Codex, da OpenAI, e Claude Code, da Anthropic), sem alteração,
 ligado na conta da própria pessoa. O OnSafe só abre esse programa numa CÓPIA do código, mostra a conversa, confere
@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -19,6 +20,7 @@ import tarfile
 import threading
 import time
 import urllib.request
+import webbrowser
 from datetime import datetime
 from pathlib import Path
 
@@ -27,13 +29,13 @@ from onsafe.comum import PASTA_APP, recurso, registrar_erro
 PASTA = (PASTA_APP / "robo").resolve()  # caminho por extenso: o Claude recusa o abreviado (MILHOR~1)
 BASE, COPIA = PASTA / "projeto" / "base", PASTA / "projeto" / "copia"
 ARQ_ESTADO, ARQ_INSTRUCOES = PASTA / "conversa.json", PASTA / "minhas-instrucoes.md"
-HISTORICO = "onsafe/recursos/robo-historico.md"  # vai junto com o código: o time lê aqui o que o robô mudou
+HISTORICO = "onsafe/recursos/robo-historico.md"  # vai junto com o código: o time lê aqui o que a IA do SESMT mudou
 TEMPO_LIMITE = 30 * 60
 SEM_JANELA = 0x08000000  # CREATE_NO_WINDOW
 ENVIO_DESLIGADO = ("O envio para todos ainda não está ligado na nuvem do OnSafe. A mudança ficou guardada neste "
                    "computador.")
 
-# O robô não mexe em quem protege a conta, a atualização, a nuvem e ele mesmo. A nuvem confere esta lista de novo.
+# A IA não mexe em quem protege a conta, a atualização, a nuvem e ela mesma. A nuvem confere esta lista de novo.
 PROTEGIDOS = {"__init__.py", "__main__.py", "atualizador.py", "atualizacoes.py", "nuvem.py", "sincronia.py",
               "entrada.py", "coletor.py", "previa.py", "robo.py", "robo_tela.py", "robo_nuvem.py",
               "recursos/robo-instrucoes.md", "recursos/robo-historico.md"}
@@ -41,7 +43,25 @@ TIPOS = {".py", ".md", ".png", ".ico"}
 
 
 class ErroRobo(Exception):
-    """Problema com uma frase pronta para mostrar."""
+    """Problema com uma frase pronta para mostrar. O tipo diz que cartão a tela mostra e qual é o próximo passo."""
+
+    def __init__(self, frase: str, tipo: str = ""):
+        super().__init__(frase)
+        self.tipo = tipo
+
+
+# Tipos em que o pedido fica guardado, para tentar de novo ou continuar com a outra conta
+RETOMA = {"internet", "limite", "conta", "sistema", "parou"}
+
+LUGARES = {"telas.py": "as telas", "usuarios.py": "a página Usuários", "tema.py": "as cores e as letras",
+           "app.py": "o menu e a janela", "rotina.py": "as contas da nota", "painel.py": "as contas da nota",
+           "banco.py": "os dados guardados neste computador"}
+
+
+def _mudando(caminho: str) -> str:
+    """O que a IA está mudando, sem nome de arquivo."""
+    nome = Path(caminho).name
+    return "Escrevendo a novidade" if nome == "CHANGELOG.md" else f"Mudando {LUGARES.get(nome, 'o programa')}"
 
 
 # ── os dois provedores ──
@@ -114,7 +134,7 @@ class ChatGPT(Provedor):
             if item.get("status") == "failed":
                 yield "bloqueio", ""
             for c in item.get("changes", []):
-                yield "passo", f"Mudando {Path(c.get('path', '')).name}"
+                yield "passo", _mudando(c.get("path", ""))
         elif tipo == "turn.completed":
             yield "fim", ""
         elif tipo == "turn.failed":
@@ -151,8 +171,8 @@ class Claude(Provedor):
                 if b.get("type") == "text":
                     yield "texto", b.get("text", "")
                 elif b.get("type") == "tool_use":
-                    arq = Path(str(b.get("input", {}).get("file_path", ""))).name
-                    yield "passo", f"Mudando {arq}" if b.get("name") in ("Edit", "Write") else "Lendo o programa"
+                    arq = str(b.get("input", {}).get("file_path", ""))
+                    yield "passo", _mudando(arq) if b.get("name") in ("Edit", "Write") else "Lendo o programa"
         elif tipo == "result":
             yield ("erro", str(ev.get("result", ""))) if ev.get("is_error") else ("fim", "")
 
@@ -160,18 +180,18 @@ class Claude(Provedor):
 PROVEDORES = {p.chave: p for p in (ChatGPT(), Claude())}
 
 
-def _frase_erro(prov: Provedor, texto: str) -> str:
+def _erro_da_ia(prov: Provedor, texto: str) -> ErroRobo:
     t = texto.lower()
     if any(p in t for p in ("usage limit", "rate limit", "session limit", "weekly limit", "quota", "429")):
-        return f"O limite de uso do seu plano do {prov.nome} acabou por enquanto. Tente mais tarde."
+        return ErroRobo(f"O {prov.nome} só volta quando o limite do seu plano renovar.", "limite")
     if any(p in t for p in ("log in", "login", "401", "unauthorized", "authenticat", "sign in")):
-        return f"O {prov.nome} pediu para entrar de novo. Clique em Conta › Trocar de conta."
+        return ErroRobo("A sua conta foi desconectada.", "conta")
     if "sandbox" in t or "mxc" in t:
-        return ("Este Windows não tem a proteção que o ChatGPT precisa para trabalhar sem administrador. "
-                "Use o Claude neste computador.")
+        return ErroRobo("Este Windows não tem a proteção que o ChatGPT precisa para trabalhar sem administrador. "
+                        "Use o Claude neste computador.", "sistema")
     if any(p in t for p in ("network", "connect", "timed out", "dns", "stream")):
-        return f"Não consegui falar com o {prov.nome}. Confira a internet e tente de novo."
-    return f"O {prov.nome} parou no meio. Tente pedir de novo."
+        return ErroRobo(f"Não consegui falar com o {prov.nome}.", "internet")
+    return ErroRobo(f"O {prov.nome} parou no meio.", "parou")
 
 
 # ── baixar o programa oficial ──
@@ -201,7 +221,7 @@ def instalar(prov: Provedor, progresso, parar: threading.Event):
             total = int(r.headers.get("Content-Length") or prov.tamanho * 1_000_000)
             while pedaco := r.read(1 << 20):
                 if parar.is_set():
-                    raise ErroRobo("A instalação foi cancelada.")
+                    raise ErroRobo("A instalação foi cancelada.", "parado")
                 f.write(pedaco)
                 soma.update(pedaco)
                 lido += len(pedaco)
@@ -260,7 +280,7 @@ def baixar_codigo(sessao):
     """Põe em BASE o código da versão que está no ar e começa a cópia igual a ele."""
     nuvem = _nuvem()
     if nuvem is None and getattr(sys, "frozen", False):
-        raise ErroRobo("O robô ainda não está ligado na nuvem do OnSafe. Falta essa parte para ele receber o código.")
+        raise ErroRobo("A IA do SESMT ainda não está ligada na nuvem do OnSafe. Falta essa parte para ela receber o código.")
     shutil.rmtree(BASE.parent, ignore_errors=True)
     BASE.mkdir(parents=True)
     if nuvem is not None:
@@ -276,7 +296,7 @@ def baixar_codigo(sessao):
 
 
 def desfazer_proibidos() -> list[str]:
-    """Volta ao original o que o robô mexeu e não podia. Devolve os nomes."""
+    """Volta ao original o que a IA mexeu e não podia. Devolve os nomes."""
     antes, agora = _arquivos(BASE), _arquivos(COPIA)
     voltou = []
     for nome in antes.keys() | agora.keys():
@@ -309,6 +329,15 @@ def mudancas() -> dict[str, bytes | None]:
     return saida
 
 
+def versao_do_codigo() -> str:
+    """A versão que estava no ar quando a cópia foi feita ("" = não sei)."""
+    try:
+        achou = re.search(r'VERSAO\s*=\s*"([\d.]+)"', (BASE / "onsafe/__init__.py").read_text(encoding="utf-8"))
+    except OSError:
+        return ""
+    return achou[1] if achou else ""
+
+
 def minhas_instrucoes() -> str:
     try:
         return ARQ_INSTRUCOES.read_text(encoding="utf-8")
@@ -316,13 +345,44 @@ def minhas_instrucoes() -> str:
         return ""
 
 
-def salvar_instrucoes(texto: str):
+def _copiar_instrucoes(texto: str):
     PASTA.mkdir(parents=True, exist_ok=True)
     ARQ_INSTRUCOES.write_text(texto.strip(), encoding="utf-8")
 
 
-def escrever_instrucoes():
-    """AGENTS.md da cópia: o que o robô precisa saber (memória do projeto + instruções de quem administra)."""
+def buscar_instrucoes(sessao) -> dict:
+    """As instruções que valem para todos: {"versao", "texto", "autor", "quando"}. Guarda uma cópia neste computador.
+    Ninguém salvou ainda (versão 0): o que estiver só neste computador fica como está. Sem nuvem dá ErroNuvem."""
+    from onsafe.nuvem import ErroNuvem
+    n = _nuvem()
+    if n is None:
+        raise ErroNuvem("As instruções ainda não estão ligadas na nuvem do OnSafe.")
+    r = n.ler_instrucoes(sessao)
+    if r["versao"]:
+        _copiar_instrucoes(r["texto"])
+    return r
+
+
+def salvar_instrucoes(sessao, texto: str, versao: int):
+    """Salva para todos os administradores. `versao` é a que veio em buscar_instrucoes."""
+    from onsafe.nuvem import ErroNuvem
+    n = _nuvem()
+    if n is None:
+        raise ErroNuvem("As instruções ainda não estão ligadas na nuvem do OnSafe.")
+    n.salvar_instrucoes(sessao, texto.strip(), versao)
+    _copiar_instrucoes(texto)
+
+
+def escrever_instrucoes(sessao=None):
+    """AGENTS.md da cópia: o que a IA precisa saber (memória do projeto + instruções de quem administra).
+    As instruções vêm da nuvem a cada pedido; se ela não responder, vale a cópia deste computador."""
+    from onsafe.nuvem import ErroNuvem
+    try:
+        buscar_instrucoes(sessao)
+    except ErroNuvem:
+        pass
+    except Exception as e:  # noqa: BLE001
+        registrar_erro(e, "instruções da IA do SESMT")
     partes = [recurso("robo-instrucoes.md").read_text(encoding="utf-8")]
     if minhas_instrucoes():
         partes.append("# Instruções de quem administra\n\n" + minhas_instrucoes())
@@ -333,9 +393,9 @@ def escrever_instrucoes():
 
 
 def linha_historico(pedido: str, resumo: str) -> bytes:
-    """O histórico do projeto com esta mudança no fim. Vai no envio, para o time e o próprio robô lerem depois."""
+    """O histórico do projeto com esta mudança no fim. Vai no envio, para o time e a própria IA lerem depois."""
     arq = BASE / HISTORICO
-    texto = arq.read_text(encoding="utf-8") if arq.exists() else "# O que o robô já mudou\n"
+    texto = arq.read_text(encoding="utf-8") if arq.exists() else "# O que a IA do SESMT já mudou\n"
     um = lambda t: " ".join(t.split())[:600]
     return (texto.rstrip() + f"\n\n- **{datetime.now():%d/%m/%Y}** · Pedido: {um(pedido)}\n  Feito: {um(resumo)}\n").encode()
 
@@ -380,6 +440,23 @@ def abrir_previa() -> subprocess.Popen:
 # ── a conversa (vive fora da tela: trocar o tema ou fechar o painel não interrompe) ──
 
 OCUPADO = {"instalando", "entrando", "trabalhando", "conferindo", "enviando", "publicando"}
+PASSOS_CONTA = ("Baixar o programa oficial", "Entrar na sua conta", "Pronto para usar")
+PASSOS_PEDIDO = ("Pegar uma cópia do OnSafe", "Fazer a mudança", "Abrir todas as telas para conferir")
+PASSOS_ENVIO = ("Enviar para a nuvem", "Conferir na nuvem", "Montar a versão nova", "Publicar em Atualizações")
+PAGINA_DE_ENTRAR = re.compile(r"https://(?:[\w-]+\.)*(?:openai\.com|chatgpt\.com|claude\.ai|claude\.com|anthropic\.com)"
+                              r"/[^\s\x1b\"'<>]+")
+
+
+def _tipo_da_recusa(motivo: str) -> str:
+    """A nuvem recusou: a IA consegue arrumar ("recusada"), foi falha da nuvem e é só enviar de novo ("nuvem"), ou já
+    saiu outra versão e o pedido tem de recomeçar ("velha")."""
+    m = motivo.lower()
+    if any(p in m for p in ("outra versão", "logo depois da", "não partiu do código", "história do programa")):
+        return "velha"
+    if any(p in m for p in ("não consegui", "não deu para montar", "parou no meio", "instalador não veio",
+                            "não é o que foi conferido", "chegou incompleto")):
+        return "nuvem"
+    return "recusada"
 
 
 class Conversa:
@@ -391,10 +468,20 @@ class Conversa:
         self.prov: Provedor | None = None
         self.sessao_ia: str | None = None
         self.mensagens: list[dict] = []
-        self.passo, self.fracao = "", 0.0
+        self.tipo_erro = ""  # o do ErroRobo: internet, limite, conta, recusada...
+        self.passos: list[dict] = []  # o andamento: {"nome", "estado", "ini", "fim", "detalhe"}
+        self.fracao = 0.0
+        self.pendente = ""  # o pedido que ainda não terminou, para tentar de novo sem escrever outra vez
+        self.motivo = ""  # por que a nuvem recusou: vai junto do próximo pedido
+        self.viu = False  # a pessoa abriu "Ver como ficou" desta mudança
+        self.novo: Provedor | None = None  # o que está sendo conectado
+        self.pagina = ""  # o endereço de entrar, dito pelo programa oficial
         self.arquivos: list[str] = []
         self.pedido, self.envio, self.marca, self.versao = "", None, None, ""
+        self.desfaz: dict | None = None  # o envio que está sendo (ou foi) desfeito: {"envio", "versao"}
+        self.rascunho = ""  # o que a pessoa estava escrevendo quando fechou o painel
         self.conferida = False  # a cópia de agora abriu todas as telas sem erro
+        self.instrucoes: str | None = None  # as que a conversa de agora já conhece
         self._proc: subprocess.Popen | None = None
         self._parar = threading.Event()
         self._ler_estado()
@@ -406,28 +493,65 @@ class Conversa:
             self.prov = PROVEDORES.get(d.get("provedor"))
             self.sessao_ia, self.mensagens = d.get("sessao"), d.get("mensagens", [])
             self.pedido, self.marca, self.envio = d.get("pedido", ""), d.get("marca"), d.get("envio")
-            self.conferida = bool(d.get("conferida"))
+            self.versao, self.desfaz = d.get("versao", ""), d.get("desfaz")
+            self.conferida, self.instrucoes = bool(d.get("conferida")), d.get("instrucoes")
+            self.erro, self.tipo_erro = d.get("erro", ""), d.get("tipo_erro", "")
+            self.pendente, self.motivo, self.viu = d.get("pendente", ""), d.get("motivo", ""), bool(d.get("viu"))
+            self.passos = d.get("passos", [])
         except (OSError, ValueError, AttributeError):
             return
         if self.prov and self.prov.instalado():
             self.arquivos = [] if self.envio else list(mudancas())
-            self.fase = "publicada" if self.envio else "pronto" if self.arquivos and d.get("conferida") else "livre"
+            self.fase = self._parada()
+
+    def _parada(self) -> str:
+        """A fase de quando nada está rodando."""
+        return "publicada" if self.envio else "pronto" if self.arquivos and self.conferida else "livre"
 
     def _guardar(self):
         PASTA.mkdir(parents=True, exist_ok=True)
         ARQ_ESTADO.write_text(json.dumps({
             "provedor": self.prov.chave if self.prov else None, "sessao": self.sessao_ia, "pedido": self.pedido,
-            "marca": self.marca, "envio": self.envio, "conferida": self.conferida,
+            "marca": self.marca, "envio": self.envio, "versao": self.versao, "desfaz": self.desfaz,
+            "conferida": self.conferida, "instrucoes": self.instrucoes, "viu": self.viu, "erro": self.erro,
+            "tipo_erro": self.tipo_erro, "pendente": self.pendente, "motivo": self.motivo, "passos": self.passos,
             "mensagens": self.mensagens[-100:]}, ensure_ascii=False, indent=1), encoding="utf-8")
 
-    def _ir(self, fase: str | None = None, passo: str | None = None, fracao: float | None = None):
+    def _ir(self, fase: str | None = None, fracao: float | None = None):
         if fase:
             self.fase = fase
-        if passo is not None:
-            self.passo = passo
         if fracao is not None:
             self.fracao = fracao
         self.mudou += 1
+
+    def _comecar(self, nomes):
+        self.passos = [dict(nome=n, estado="falta", ini=None, fim=None, detalhe="") for n in nomes]
+        self._passo(0)
+
+    def _passo(self, i: int, detalhe: str = "", estado: str = "agora"):
+        """Está no passo i: os de antes ficam feitos e os de depois, por fazer. estado: agora ou recusado."""
+        agora = time.time()
+        for k, p in enumerate(self.passos):
+            if k < i and p["estado"] != "ok":
+                p.update(estado="ok", fim=agora, detalhe="")
+            elif k == i:
+                p.update(estado=estado, detalhe=detalhe, ini=p["ini"] or agora, fim=None)
+            elif k > i:
+                p.update(estado="falta", ini=None, fim=None, detalhe="")
+        self.mudou += 1
+
+    def _onde(self) -> int:
+        return next((k for k, p in enumerate(self.passos) if p["estado"] == "agora"), 0)
+
+    def o_que_mudou(self) -> list[str]:
+        """Até 3 linhas simples para o cartão, tiradas da resposta da IA. Nunca com nome de arquivo."""
+        texto = next((m["texto"] for m in reversed(self.mensagens) if m["quem"] == "robo"), "")
+        texto = texto.replace("**", "").replace("`", "")
+        linhas = [x.strip()[2:].strip() for x in texto.splitlines() if x.strip().startswith(("- ", "* ", "• "))]
+        if not linhas:  # respondeu sem lista: vale a primeira frase
+            linhas = [re.split(r"(?<=[.!?])\s", texto.strip())[0]]
+        return [x if len(x) <= 120 else x[:117].rstrip() + "…" for x in linhas
+                if x and not re.search(r"\w\.(py|md|png|ico)\b", x)][:3]
 
     def dizer(self, quem: str, texto: str):
         """quem: eu, robo, aviso ou erro."""
@@ -435,25 +559,37 @@ class Conversa:
             self.mensagens.append({"quem": quem, "texto": texto.strip()})
             self.mudou += 1
 
-    def _em_fundo(self, fazer, volta: str):
-        """Roda fora da tela. Se der erro, mostra a frase e volta para a fase `volta`."""
-        self.erro = ""
+    def _em_fundo(self, fazer, volta):
+        """Roda fora da tela. Se der erro, mostra a frase e volta para a fase `volta` (ou a que ela responder).
+        Se `fazer` devolver uma função, ela roda no fim, como continuação."""
+        self.erro = self.tipo_erro = ""
         self._parar.clear()
 
+        def errou(frase, tipo):
+            self.erro, self.tipo_erro = frase, tipo
+            if tipo not in RETOMA:
+                self.pendente = ""
+            self._ir(volta() if callable(volta) else volta)
+
         def trabalho():
+            depois = None
             try:
-                fazer()
+                depois = fazer()
             except ErroRobo as e:
-                self.erro = str(e)
-                self._ir(volta)
+                errou(str(e), e.tipo)
             except Exception as e:  # noqa: BLE001
                 from onsafe.nuvem import ErroNuvem
                 if not isinstance(e, ErroNuvem):
-                    registrar_erro(e, "robô")
-                self.erro = str(e) if isinstance(e, ErroNuvem) else "Algo deu errado. O erro foi anotado em erros.log."
-                self._ir(volta)
+                    registrar_erro(e, "IA do SESMT")
+                    errou("Algo deu errado. O erro foi anotado em erros.log.", "parou")
+                elif str(e).startswith("Sem conexão"):
+                    errou("Não consegui falar com a nuvem do OnSafe.", "internet")
+                else:
+                    errou(str(e), "parou")
             finally:
                 self._guardar()
+            if depois:
+                depois()
 
         threading.Thread(target=trabalho, daemon=True).start()
 
@@ -462,38 +598,83 @@ class Conversa:
         return self.fase in OCUPADO
 
     # conta
-    def conectar(self, chave: str):
+    def conectar(self, chave: str, sessao=None, trocar=False):
+        """Entra na conta. trocar: sai da conta de agora antes. Se um pedido parou no meio, continua ele no fim."""
         if self.ocupado:
             return
-        prov, conferida = PROVEDORES[chave], self.conferida
-        self._ir("instalando" if not prov.instalado() else "entrando", "", 0.0)
+        prov, antes, retomar = PROVEDORES[chave], (self.erro, self.tipo_erro, self.passos), self.pendente
+        volta_para, saiu = self.fase, False
+        self.novo, self.pagina = prov, ""
+        self._comecar(PASSOS_CONTA)
+        if prov.instalado():
+            self._passo(1)
+        self._ir("entrando" if prov.instalado() else "instalando", 0.0)
 
         def fazer():
+            nonlocal saiu
             if not prov.instalado():
                 instalar(prov, lambda f: self._ir(fracao=f), self._parar)
+            self._passo(1)
             self._ir("entrando")
+            if trocar:
+                self._sair(prov)
+                saiu = True
             if not prov.conectado():
                 self._entrar(prov)
             if self.prov is not prov:
                 self.sessao_ia = None  # cada provedor tem a sua conversa
             self.prov = prov
-            self._ir("pronto" if conferida else "livre")
+            if retomar:
+                return lambda: self._pedir(sessao)
+            if antes[2] and antes[1] in ("recusada", "nuvem", "velha"):
+                self.erro, self.tipo_erro, self.passos = antes
+            self._ir(self._parada())
 
-        self._em_fundo(fazer, "escolher")
+        def volta():
+            if saiu and antes[1] != "conta":
+                self.prov = self.sessao_ia = None
+            if self.prov is None:
+                return "escolher"
+            if antes[1]:  # o problema de antes continua valendo
+                self.dizer("aviso", self.erro)
+                self.erro, self.tipo_erro, self.passos = antes
+                self.pendente = retomar
+            return volta_para
+
+        self._em_fundo(fazer, volta)
+
+    def _sair(self, prov: Provedor):
+        """Sai da conta só aqui no OnSafe. A conversa e a mudança ficam guardadas."""
+        try:
+            prov._rodar(*prov.args_sair)
+        except (OSError, subprocess.SubprocessError) as e:
+            registrar_erro(e, "sair da IA do SESMT")
+            raise ErroRobo(f"Não consegui sair do {prov.nome}. Tente de novo.") from e
 
     def _entrar(self, prov: Provedor):
         """O programa oficial abre o navegador na página da empresa; a senha nunca passa pelo OnSafe."""
         self._proc = subprocess.Popen([*prov.exe(), *prov.args_entrar], env=prov.ambiente(), stdin=subprocess.PIPE,
-                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, text=True,
-                                      encoding="utf-8", creationflags=SEM_JANELA)
+                                      stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                      encoding="utf-8", errors="replace", creationflags=SEM_JANELA)
+
+        def escutar(saida):
+            for linha in saida:
+                if not self.pagina and (achou := PAGINA_DE_ENTRAR.search(linha)):
+                    self.pagina = achou[0]
+                    self.mudou += 1
+
+        threading.Thread(target=escutar, args=(self._proc.stdout,), daemon=True).start()
         fim = time.time() + 10 * 60
-        while self._proc.poll() is None:
-            if self._parar.is_set() or time.time() > fim:
-                self._matar()
-                raise ErroRobo("A entrada foi cancelada." if self._parar.is_set() else
-                               "Passou do tempo de entrar. Clique de novo para tentar.")
-            time.sleep(.2)
-        self._proc = None
+        try:
+            while self._proc.poll() is None:
+                if self._parar.is_set() or time.time() > fim:
+                    self._matar()
+                    if self._parar.is_set():
+                        raise ErroRobo("A entrada foi cancelada.", "parado")
+                    raise ErroRobo("Passou do tempo de entrar. Clique de novo para tentar.")
+                time.sleep(.2)
+        finally:
+            self._proc = None  # senão o código da próxima entrada iria para a que já acabou
         if not prov.conectado():
             raise ErroRobo(f"O {prov.nome} não confirmou a conta. Clique de novo para tentar.")
 
@@ -507,22 +688,10 @@ class Conversa:
             except OSError:
                 pass
 
-    def desconectar(self):
-        """Sai da conta só aqui no OnSafe e volta para a escolha. A conversa e a mudança ficam guardadas."""
-        if self.ocupado or not self.prov:
-            return
-        prov = self.prov
-
-        def fazer():
-            try:
-                prov._rodar(*prov.args_sair)
-            except (OSError, subprocess.SubprocessError) as e:
-                registrar_erro(e, "sair do robô")
-                raise ErroRobo(f"Não consegui sair do {prov.nome}. Tente de novo.") from e
-            self.prov, self.sessao_ia = None, None
-            self._ir("escolher")
-
-        self._em_fundo(fazer, self.fase)
+    def abrir_pagina(self):
+        """Abre de novo a página de entrar (fechou sem querer, ou o navegador não abriu)."""
+        if self.pagina:
+            webbrowser.open(self.pagina)
 
     # pedir uma mudança
     def pedir(self, texto: str, sessao=None):
@@ -530,17 +699,40 @@ class Conversa:
         if not texto or self.ocupado or not self.prov:
             return
         self.dizer("eu", texto)
-        self._ir("trabalhando", "Pensando")
+        self.pendente = texto
+        self._pedir(sessao)
+
+    def tentar_de_novo(self, sessao=None):
+        """O último pedido parou por internet, limite ou conta: manda o mesmo, sem escrever outra vez."""
+        if self.pendente and self.prov and not self.ocupado:
+            self._pedir(sessao)
+
+    def arrumar(self, sessao=None):
+        """A nuvem recusou: a IA recebe o motivo e tenta consertar."""
+        self.pedir("Arrume o que a nuvem recusou.", sessao)
+
+    def _pedir(self, sessao):
+        texto = self.pendente
+        self._comecar(PASSOS_PEDIDO)
+        self._ir("trabalhando")
 
         def fazer():
             if self.envio or not COPIA.exists() or not mudancas():  # começa do código que está no ar
-                self._ir(passo="Pegando o código do OnSafe")
                 self.marca, self.envio, self.pedido = baixar_codigo(sessao), None, ""
-            self.conferida = False
-            self.pedido = f"{self.pedido}\n{texto}".strip()
-            escrever_instrucoes()
-            self._ir(passo="Pensando")
-            self._turno(texto)
+                self.motivo = ""
+            self.conferida = self.viu = False
+            if not self.pedido.endswith(texto):  # tentando de novo, ele já está lá
+                self.pedido = f"{self.pedido}\n{texto}".strip()
+            escrever_instrucoes(sessao)
+            self._passo(1, "Pensando")
+            regras, antes = minhas_instrucoes(), []
+            if self.sessao_ia and regras != self.instrucoes:  # conversa em andamento pode não reler o AGENTS.md
+                antes.append("As instruções de quem administra mudaram. Valem estas, no lugar das anteriores:\n\n"
+                             f"{regras or '(nenhuma)'}")
+            if self.motivo:
+                antes.append(f"A nuvem recusou a mudança que está nesta cópia, por isto:\n\n{self.motivo}")
+            self._turno("\n\n".join([*antes, f"# Pedido\n\n{texto}"]) if antes else texto)
+            self.instrucoes, self.motivo = regras, ""
             for tentativa in range(3):
                 voltou = desfazer_proibidos()
                 if voltou:
@@ -548,19 +740,23 @@ class Conversa:
                                ", ".join(Path(v).name for v in voltou) + ".")
                 self.arquivos = list(mudancas())
                 if not self.arquivos:
+                    self.pendente = ""
                     self._ir("livre")
                     return
-                self._ir("conferindo", "Abrindo todas as telas para conferir")
+                self._passo(2)
+                self._ir("conferindo")
                 problema = conferir()
                 if self._parar.is_set():
-                    raise ErroRobo("Parado. A mudança não foi conferida; peça para continuar ou descarte.")
+                    raise ErroRobo("Parado. A mudança não foi conferida; peça para continuar ou descarte.", "parado")
                 self.conferida = not problema
                 if not problema:
+                    self.pendente = ""
                     self._ir("pronto")
                     return
                 if tentativa == 2:
                     break
-                self._ir("trabalhando", "Achei um erro e estou consertando")
+                self._passo(1, "Achei um erro e estou consertando")
+                self._ir("trabalhando")
                 self._turno("O OnSafe abriu todas as telas da cópia e deu este erro. Conserte:\n\n" + problema[-3000:])
             raise ErroRobo("A mudança ainda dá erro ao abrir as telas, então não pode ser enviada. "
                            "Explique de outro jeito ou descarte.")
@@ -596,7 +792,7 @@ class Conversa:
                     if tipo == "texto":
                         self.dizer("robo", valor)
                     elif tipo == "passo":
-                        self._ir(passo=valor)
+                        self._passo(1, valor)
                     elif tipo == "sessao" and valor:
                         self.sessao_ia = valor
                     elif tipo == "fim":
@@ -611,17 +807,17 @@ class Conversa:
             relogio.cancel()
             self._proc = None
         if self._parar.is_set():
-            raise ErroRobo("Parado. Nada foi enviado.")
+            raise ErroRobo("Parado. Nada foi enviado.", "parado")
         if estourou.is_set():
             raise ErroRobo("O pedido passou de 30 minutos e foi parado. Tente dividir em pedidos menores.")
         if bloqueio and not mudancas():
-            raise ErroRobo(_frase_erro(prov, "sandbox"))
+            raise _erro_da_ia(prov, "sandbox")
         if erro or not fim:
             detalhe = erro + "\n" + "".join(restos[-20:])
-            registrar_erro(RuntimeError(detalhe[-3000:]), f"robô ({prov.nome})")
+            registrar_erro(RuntimeError(detalhe[-3000:]), f"IA do SESMT ({prov.nome})")
             if not mudancas():
                 self.sessao_ia = None  # a conversa guardada pode ter sumido: a próxima começa limpa
-            raise ErroRobo(_frase_erro(prov, detalhe))
+            raise _erro_da_ia(prov, detalhe)
 
     def parar(self):
         self._parar.set()
@@ -638,8 +834,9 @@ class Conversa:
         if self.ocupado:
             return
         shutil.rmtree(BASE.parent, ignore_errors=True)
-        self.conferida = False
-        self.arquivos, self.pedido, self.envio, self.sessao_ia, self.erro = [], "", None, None, ""
+        self.conferida = self.viu = False
+        self.arquivos, self.pedido, self.envio, self.sessao_ia = [], "", None, None
+        self.erro = self.tipo_erro = self.pendente = self.motivo = ""
         self.dizer("aviso", "Mudança descartada. O programa continua como estava.")
         self._ir("livre")
         self._guardar()
@@ -647,15 +844,25 @@ class Conversa:
     def conversa_nova(self):
         if self.ocupado or self.arquivos:
             return
-        self.mensagens, self.sessao_ia, self.erro = [], None, ""
+        self.mensagens, self.sessao_ia = [], None
+        self.erro = self.tipo_erro = self.pendente = self.motivo = ""
         self._ir("livre")
+        self._guardar()
+
+    def ver(self):
+        """Abre a prévia e anota que a pessoa viu esta mudança."""
+        abrir_previa()
+        self.viu = True
+        self.mudou += 1
         self._guardar()
 
     def enviar(self, sessao):
         """Manda para a nuvem conferir, montar e publicar para todos."""
         if self.fase != "pronto":
             return
-        self._ir("enviando", "Enviando para a nuvem")
+        self._comecar(PASSOS_ENVIO)
+        self.motivo = ""
+        self._ir("enviando")
 
         def fazer():
             nuvem = _nuvem()
@@ -663,42 +870,76 @@ class Conversa:
                 raise ErroRobo(ENVIO_DESLIGADO)
             resumo = next((m["texto"] for m in reversed(self.mensagens) if m["quem"] == "robo"), self.pedido)
             arquivos = {**mudancas(), HISTORICO: linha_historico(self.pedido, resumo)}
+            self.envio, self.versao, self.desfaz = None, "", None
             self.envio = nuvem.enviar_mudanca(sessao, self.marca, arquivos, resumo, self.pedido)
             self._guardar()  # fechar o OnSafe agora não perde o envio
             self._acompanhar(nuvem, sessao)
 
-        self._em_fundo(fazer, "pronto")
+        self._em_fundo(fazer, self._volta_do_envio)
+
+    def _volta_do_envio(self) -> str:
+        """Depois que a nuvem recebeu, um erro daqui (internet, login) não pode oferecer enviar de novo."""
+        return "publicada" if self.envio else "pronto" if self.arquivos else "livre"
 
     def _acompanhar(self, nuvem, sessao):
-        self._ir("publicando", "Conferindo na nuvem")
-        fim = time.time() + 40 * 60
+        if len(self.passos) != len(PASSOS_ENVIO):  # reabriu sem o andamento guardado
+            self._comecar(PASSOS_ENVIO)
+        self._passo(max(1, self._onde()))
+        self._ir("publicando")
+        fim = time.time() + float(os.environ.get("ONSAFE_ROBO_LIMITE", 40 * 60))
         while time.time() < fim:
             s = nuvem.situacao(sessao, self.envio)
             if s["etapa"] == "publicada":
-                self.versao, self.arquivos, self.conferida = s.get("versao", ""), [], False
-                self.dizer("robo", f"A versão {self.versao} está no ar para todos. Para receber, abra Atualizações "
-                                   "no menu e clique em Instalar agora. Avise a equipe para fazer o mesmo.")
+                self.versao, self.arquivos, self.conferida, self.passos = s.get("versao", ""), [], False, []
+                self.dizer("robo", (f"Publiquei a versão {self.versao}, sem a mudança. " if self.desfaz else
+                                    f"Publiquei a versão {self.versao} com a mudança. ") +
+                           "Ela só aparece depois que cada pessoa atualizar o programa.")
                 self._ir("publicada")
                 return
             if s["etapa"] == "recusada":
-                self.envio = None
-                raise ErroRobo("A nuvem não publicou: " + (s.get("texto") or "a conferência deu erro."))
-            self._ir(passo={"montando": "Montando a versão nova"}.get(s["etapa"], "Conferindo na nuvem"))
+                motivo = s.get("texto") or "a conferência deu erro."
+                if self.desfaz:  # não deu para desfazer: a versão com a mudança continua no ar
+                    self.envio, self.versao, self.desfaz = self.desfaz["envio"], self.desfaz["versao"], None
+                    raise ErroRobo("A nuvem não conseguiu desfazer: " + motivo)
+                self.envio, self.arquivos = None, list(mudancas())
+                self.motivo = f"{motivo}\n\n{s.get('detalhe') or ''}".strip()
+                self._passo(max(1, self._onde()), motivo[:1].upper() + motivo[1:], "recusado")
+                raise ErroRobo("A nuvem não publicou: " + motivo, _tipo_da_recusa(motivo))
+            passo = 2 if s["etapa"] == "montando" else 1
+            if passo != self._onde():
+                self._passo(passo)
             time.sleep(float(os.environ.get("ONSAFE_ROBO_ESPERA", "10")))
-        self.dizer("aviso", "A publicação está demorando. Olhe a página Atualizações daqui a pouco.")
-        self._ir("publicada")
+        self._ir("publicada")  # sem versão: a tela diz que ainda está saindo
 
-    def desfazer(self, sessao):
-        """Publica de novo a versão de antes desta mudança."""
-        if self.fase != "publicada" or not self.envio:
+    def seguir_envio(self, sessao):
+        """Volta a acompanhar um envio que ainda não terminou (o OnSafe foi fechado ou a nuvem demorou)."""
+        if self.fase != "publicada" or not self.envio or self.versao:
             return
-        self._ir("enviando", "Pedindo para desfazer")
+        self._ir("publicando")
 
         def fazer():
             nuvem = _nuvem()
             if nuvem is None:
                 raise ErroRobo(ENVIO_DESLIGADO)
-            self.envio = nuvem.desfazer(sessao, self.envio)
+            self._acompanhar(nuvem, sessao)
+
+        self._em_fundo(fazer, self._volta_do_envio)
+
+    def desfazer(self, sessao):
+        """Publica de novo a versão de antes desta mudança."""
+        if self.fase != "publicada" or not self.envio or not self.versao or self.desfaz:
+            return
+        self._comecar(PASSOS_ENVIO)
+        self._ir("enviando")
+
+        def fazer():
+            nuvem = _nuvem()
+            if nuvem is None:
+                raise ErroRobo(ENVIO_DESLIGADO)
+            novo = nuvem.desfazer(sessao, self.envio)
+            self.desfaz = {"envio": self.envio, "versao": self.versao}
+            self.envio, self.versao = novo, ""
+            self._guardar()
             self._acompanhar(nuvem, sessao)
 
         self._em_fundo(fazer, "publicada")

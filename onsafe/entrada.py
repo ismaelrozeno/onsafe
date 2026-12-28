@@ -1017,7 +1017,7 @@ class _DialogoConta(ctk.CTkToplevel):
     def __init__(self, app, titulo, cor):
         super().__init__(app, fg_color=T.PAREDE)
         self.app = app
-        self.title(f"{NOME_APP} · {titulo.lower()}")
+        self.title(f"{NOME_APP} · {titulo[:1].lower() + titulo[1:]}")
         self.transient(app)
         self.resizable(False, False)
         self.after(250, app._icone_em(self))

@@ -111,6 +111,20 @@ resposta.update(status=404, corpo=b'{"code": "NOT_FOUND"}')
 confere("função ainda não instalada", erro_de(lambda: robo_nuvem.desfazer(s, "m1")) == robo_nuvem.DESLIGADO)
 resposta.update(status=502, corpo=b"<html>")
 confere("tropeço da nuvem não derruba o acompanhamento", robo_nuvem.situacao(s, "m1")["etapa"] == "conferindo")
+
+# as instruções vão direto ao banco, no esquema onsafe, com o login da pessoa
+resposta.update(status=200, corpo='{"versao": 3, "texto": "Fale curto", "autor": "Ana", "quando": "2026"}'.encode())
+confere("lê as instruções", robo_nuvem.ler_instrucoes(s)["texto"] == "Fale curto"
+        and recebido["caminho"] == "/rest/v1/rpc/robo_ler_instrucoes" and recebido["cab"]["Content-Profile"] == "onsafe"
+        and recebido["cab"]["Authorization"] == "Bearer ficha-da-pessoa")
+resposta.update(corpo=b"4")
+confere("salva mandando a versão que estava na tela", robo_nuvem.salvar_instrucoes(s, "Novo", 3) == 4
+        and recebido["json"] == {"texto": "Novo", "versao": 3})
+resposta.update(status=400, corpo='{"code": "P0001", "message": "Outro administrador mudou."}'.encode())
+confere("recusa do banco chega na tela", erro_de(lambda: robo_nuvem.salvar_instrucoes(s, "x", 1)) == "Outro administrador mudou.")
+resposta.update(status=404, corpo=b'{"code": "PGRST202", "message": "x"}')
+confere("banco ainda sem esta parte avisa", erro_de(lambda: robo_nuvem.ler_instrucoes(s)) == nuvem.NUVEM_ANTIGA)
+confere("instruções sem login avisa", "Entre na sua conta" in erro_de(lambda: robo_nuvem.ler_instrucoes(None)))
 srv.shutdown()
 srv.server_close()
 confere("sem internet não derruba o acompanhamento", robo_nuvem.situacao(s, "m1")["etapa"] == "conferindo")

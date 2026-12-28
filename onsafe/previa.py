@@ -1,5 +1,5 @@
 """
-Prévia do robô: abre o OnSafe ALTERADO (a cópia) sem tocar em nada real.
+Prévia da IA do SESMT: abre o OnSafe ALTERADO (a cópia) sem tocar em nada real.
 
 --previa <pasta>                    abre a janela para a pessoa ver como ficou
 --previa-conferir <pasta> <saída>   passa por todas as telas no claro e no escuro e escreve os erros em <saída>
@@ -104,7 +104,7 @@ def _app(pasta: Path, erros: list[str]):
             pass
 
         def abrir_robo(self):
-            self.status("Isto é só a prévia: o Robô fica na janela de verdade.", modulo.T.OBRIG)
+            self.status("Isto é só a prévia: a IA do SESMT fica na janela de verdade.", modulo.T.OBRIG)
 
         def sair_da_conta(self):
             self.status("Isto é só a prévia: a conta fica desligada.", modulo.T.OBRIG)

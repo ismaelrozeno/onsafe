@@ -18,13 +18,14 @@ Só LÊ a OnSafety (ver coletor.py): nunca salva, exclui ou envia nada lá.
 
 from __future__ import annotations
 
+import threading
 import time
 from collections.abc import Callable
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from onsafe import banco
-from onsafe.coletor import ErroOnSafety, SessaoOnSafety
+from onsafe.coletor import ErroOnSafety, LeituraCancelada, SessaoOnSafety
 from onsafe.leitor_auditoria import ler_auditoria
 from onsafe.rotina import segunda_da_semana
 
@@ -32,6 +33,11 @@ from onsafe.rotina import segunda_da_semana
 PASTA = banco.CAMINHO_PADRAO.parent / "coletas"
 
 Progresso = Callable[[str, float], None]
+
+# A leitura do site vai até aqui na barra. Depois é só calcular e mandar para a nuvem: não dá mais para cancelar.
+FIM_LEITURA = 0.88
+# O que fica anotado na tabela coletas quando a pessoa cancela. A tela compara com isto para não dizer que falhou.
+CANCELADA = "Leitura cancelada"
 
 
 def _avisar(progresso: Progresso | None, texto: str, fracao: float):
@@ -42,6 +48,11 @@ def _avisar(progresso: Progresso | None, texto: str, fracao: float):
         progresso(texto, max(0.0, min(1.0, fracao)))
     except Exception:  # noqa: BLE001 — um problema na tela não pode parar a coleta
         pass
+
+
+def _conferir_parar(parar: threading.Event | None):
+    if parar is not None and parar.is_set():
+        raise LeituraCancelada
 
 
 def _periodo(semana: date, hoje: date) -> tuple[date, date, date, date]:
@@ -100,12 +111,16 @@ def precisa_coletar(con, agora: datetime | None = None) -> bool:
 
 
 def atualizar(semana: date, progresso: Progresso | None = None, sessao=None, *,
-              so_obras: set[str] | None = None, caminho_banco: Path | str | None = None) -> dict:
+              parar: threading.Event | None = None, so_obras: set[str] | None = None,
+              caminho_banco: Path | str | None = None) -> dict:
     """Baixa as visitas da OnSafety, grava no banco, recalcula e devolve o painel da semana.
 
     semana:   qualquer dia da semana que a tela está mostrando.
     progresso: função chamada com (frase simples, fração 0..1), ex.: ("Lendo a obra 171C (3 de 27)", 0.15).
     sessao:   nuvem.Sessao de quem entrou; se vier, manda o pacote para a nuvem no fim.
+    parar:    sinal do botão Cancelar. Ligado, a leitura para em alguns segundos e sobe LeituraCancelada. As
+              visitas já lidas ficam no banco e os relatórios baixados não são baixados de novo; as notas não são
+              recalculadas (com metade das obras lidas, as outras apareceriam como "não fez").
     so_obras: só para testes, ex.: {"171C"} lê só essa parte. O programa não usa.
 
     Erros da OnSafety (login, site fora do ar) sobem como ErroOnSafety, com a frase pronta para a tela.
@@ -128,7 +143,7 @@ def atualizar(semana: date, progresso: Progresso | None = None, sessao=None, *,
     try:
         _avisar(progresso, "Abrindo a OnSafety", 0.0)
         try:
-            with SessaoOnSafety() as s:
+            with SessaoOnSafety(parar=parar) as s:
                 _avisar(progresso, "Lendo a lista de obras", 0.03)
                 banco.registrar_obras(con, s.listar_obras())
                 partes = _partes_ativas(con)
@@ -138,11 +153,13 @@ def atualizar(semana: date, progresso: Progresso | None = None, sessao=None, *,
                     raise ErroOnSafety("A OnSafety não mostrou nenhuma das obras do DF para esta conta.")
 
                 for i, (codigo, obra) in enumerate(partes, start=1):
+                    _conferir_parar(parar)
                     # 5% a 85% da barra: a leitura das obras é a parte demorada
                     base = 0.05 + 0.80 * (i - 1) / len(partes)
                     _avisar(progresso, f"Lendo a obra {codigo} ({i} de {len(partes)})", base)
                     visitas = [v for v in s.listar_visitas(obra) if ini <= v.inicio.date() <= fim_visitas]
                     for j, v in enumerate(sorted(visitas, key=lambda v: v.inicio), start=1):
+                        _conferir_parar(parar)
                         arq = PASTA / f"auditoria_{v.id}.xlsx"
                         try:
                             if not arq.exists():  # já baixado numa coleta anterior: não baixa de novo
@@ -168,11 +185,12 @@ def atualizar(semana: date, progresso: Progresso | None = None, sessao=None, *,
                                                obra_onsafety_id=obra):
                             novas += 1
         except ErroNavegador as e:
+            _conferir_parar(parar)  # já ia parar: o erro do navegador não interessa mais
             # erro do navegador (janela fechada, site sem responder): troca por uma frase simples
             raise ErroOnSafety(_frase_navegador(str(e))) from e
 
         # notas: recalcula a semana e o mês inteiros (o que ainda não venceu fica "pendente")
-        _avisar(progresso, "Calculando as notas", 0.88)
+        _avisar(progresso, "Calculando as notas", FIM_LEITURA)
         banco.recalcular(con, ini, fim_prazos, hoje)
         painel = banco.exportar_painel(con, seg, hoje)
         painel["visitas_novas"] = novas
@@ -197,6 +215,9 @@ def atualizar(semana: date, progresso: Progresso | None = None, sessao=None, *,
 
         _avisar(progresso, "Pronto", 1.0)
         return painel
+    except LeituraCancelada:
+        erro = CANCELADA
+        raise
     except Exception as e:
         erro = str(e) or type(e).__name__
         raise
