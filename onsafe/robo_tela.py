@@ -124,7 +124,7 @@ class PainelRobo(ctk.CTkFrame):
         # só refaz o que mudou de verdade: a pessoa pode estar escrevendo
         passos = tuple((p["nome"], p["estado"], bool(p["detalhe"])) for p in c.passos)
         chave = (c.fase, c.erro, c.tipo_erro, c.pendente, c.prov and c.prov.chave, tuple(c.arquivos), c.versao, c.viu,
-                 passos, self.na_conta)
+                 passos, self.na_conta, c.conversa_longa(), bool(c.mensagens))
         if chave != self._chave:
             self._guardar_rascunho()
             self._chave, self._vivos = chave, []
@@ -424,6 +424,9 @@ class PainelRobo(ctk.CTkFrame):
             T.botao(b, "Descartar mudança", self._descartar, "perigo", width=140, height=32).pack(side="right", padx=8)
         elif c.mensagens and c.fase in ("livre", "publicada"):
             botao_claro(b, "Conversa nova", c.conversa_nova, width=112, height=32).pack(side="right", padx=8)
+            if c.conversa_longa():
+                T.rotulo(self.pe, "Conversa longa. Mudou de assunto? Use Conversa nova.",
+                         T.FRACO, 12, wraplength=320, justify="left").pack(before=q, anchor="w", pady=(0, 6))
         self.texto.bind("<Return>", self._enter)
         self.texto.bind("<KeyPress>", lambda e: self.dica.place_forget() if e.char.isprintable() and e.char else None, add="+")
         self._mostrar_dica()

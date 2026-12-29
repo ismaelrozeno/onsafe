@@ -5,6 +5,13 @@ O texto de "Próxima versão" vira as novidades da página Atualizações do pro
 
 ## Próxima versão
 
+## 0.3.4 — 29/12/2026
+
+### Melhorias
+
+- **IA do SESMT**: a IA recebe as mudanças mais recentes que cabem na memória do projeto. O histórico completo continua salvo no código.
+- **Conversa longa**: depois de vários pedidos, o OnSafe sugere usar Conversa nova ao mudar de assunto. Você pode continuar na mesma conversa.
+
 ## 0.3.3 — 28/12/2026
 
 ### Correções
