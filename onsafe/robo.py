@@ -33,6 +33,8 @@ PASTA = (PASTA_APP / "robo").resolve()  # caminho por extenso: o Claude recusa o
 BASE, COPIA = PASTA / "projeto" / "base", PASTA / "projeto" / "copia"
 ARQ_ESTADO, ARQ_INSTRUCOES = PASTA / "conversa.json", PASTA / "minhas-instrucoes.md"
 HISTORICO = "onsafe/recursos/robo-historico.md"  # vai junto com o código: o time lê aqui o que a IA do SESMT mudou
+LIMITE_MEMORIA = 32 * 1024  # bytes do AGENTS.md, incluindo títulos e quebras de linha
+PEDIDOS_CONVERSA_LONGA = 20  # sugestão para trocar de assunto, sem tentar medir o limite do provedor
 TEMPO_LIMITE = 30 * 60
 SEM_JANELA = 0x08000000  # CREATE_NO_WINDOW
 ENVIO_DESLIGADO = ("O envio para todos ainda não está ligado na nuvem do OnSafe. A mudança ficou guardada neste "
@@ -414,9 +416,33 @@ def salvar_instrucoes(sessao, texto: str, versao: int):
     _copiar_instrucoes(texto)
 
 
-def escrever_instrucoes(sessao=None):
-    """AGENTS.md da cópia: o que a IA precisa saber (memória do projeto + instruções de quem administra).
-    As instruções vêm da nuvem a cada pedido; se ela não responder, vale a cópia deste computador."""
+def _historico_recente(espaco: int) -> bytes:
+    """Escolhe mudanças inteiras da mais nova para trás. Só o AGENTS.md recebe esse recorte."""
+    hist = BASE / HISTORICO
+    if espaco <= 0 or not hist.exists():
+        return b""
+    texto = hist.read_text(encoding="utf-8")
+    inteiro = ("\n\n" + texto).encode("utf-8")
+    if len(inteiro) <= espaco:
+        return inteiro
+
+    # Cada registro de linha_historico tem duas linhas. Não leve só o pedido ou só a resposta.
+    titulo = "\n\n# Mudanças recentes da IA do SESMT\n".encode()
+    espaco -= len(titulo)
+    registros = re.findall(r"^- \*\*\d{2}/\d{2}/\d{4}\*\* · Pedido: [^\n]*\n  Feito: [^\n]*$", texto, re.MULTILINE)
+    escolhidos = []
+    for registro in reversed(registros):
+        bloco = ("\n" + registro + "\n").encode("utf-8")
+        if len(bloco) <= espaco:
+            escolhidos.append(bloco)
+            espaco -= len(bloco)
+    # Na leitura, a mudança mais nova continua por último, como no histórico completo.
+    return titulo + b"".join(reversed(escolhidos)) if escolhidos else b""
+
+
+def escrever_instrucoes(sessao=None) -> tuple[str, bool]:
+    """Prepara a memória e devolve as instruções do administrador e se precisam ir junto do pedido.
+    Se a nuvem não responder, vale a cópia deste computador."""
     from onsafe.nuvem import ErroNuvem
     try:
         buscar_instrucoes(sessao)
@@ -424,13 +450,19 @@ def escrever_instrucoes(sessao=None):
         pass
     except Exception as e:  # noqa: BLE001
         registrar_erro(e, "instruções da IA do SESMT")
-    partes = [recurso("robo-instrucoes.md").read_text(encoding="utf-8")]
-    if minhas_instrucoes():
-        partes.append("# Instruções de quem administra\n\n" + minhas_instrucoes())
-    hist = BASE / HISTORICO
-    if hist.exists():
-        partes.append(hist.read_text(encoding="utf-8"))
-    (COPIA / "AGENTS.md").write_text("\n\n".join(partes), encoding="utf-8")
+    memoria = recurso("robo-instrucoes.md").read_text(encoding="utf-8").encode("utf-8")
+    if len(memoria) > LIMITE_MEMORIA:
+        raise ErroRobo("As regras do OnSafe passaram do limite de memória da IA. Peça à equipe para revisá-las.")
+    regras = minhas_instrucoes()
+    extras = ("\n\n# Instruções de quem administra\n\n" + regras).encode("utf-8") if regras else b""
+    # Até 8.000 caracteres podem ocupar 32.000 bytes. Nesse caso, mande as regras inteiras no pedido.
+    enviar_no_pedido = len(memoria) + len(extras) > LIMITE_MEMORIA
+    if not enviar_no_pedido:
+        memoria += extras
+        memoria += _historico_recente(LIMITE_MEMORIA - len(memoria))
+    # Gravar bytes evita que o Windows acrescente um byte por quebra de linha depois da conta.
+    (COPIA / "AGENTS.md").write_bytes(memoria)
+    return regras, enviar_no_pedido
 
 
 def linha_historico(pedido: str, resumo: str) -> bytes:
@@ -508,6 +540,7 @@ class Conversa:
         self.mudou, self.fase, self.erro = 0, "escolher", ""
         self.prov: Provedor | None = None
         self.sessao_ia: str | None = None
+        self._pedidos = 0  # o histórico visível pode incluir falas de uma sessão anterior
         self.mensagens: list[dict] = []
         self.tipo_erro = ""  # o do ErroRobo: internet, limite, conta, recusada...
         self.passos: list[dict] = []  # o andamento: {"nome", "estado", "ini", "fim", "detalhe"}
@@ -533,6 +566,10 @@ class Conversa:
             d = json.loads(ARQ_ESTADO.read_text(encoding="utf-8"))
             self.prov = PROVEDORES.get(d.get("provedor"))
             self.sessao_ia, self.mensagens = d.get("sessao"), d.get("mensagens", [])
+            # Versões antigas só guardavam as últimas 100 falas. Aproveite as da conversa retomada.
+            self._pedidos = d.get("pedidos_conversa")
+            if not isinstance(self._pedidos, int) or self._pedidos < 0:
+                self._pedidos = sum(m.get("quem") == "eu" for m in self.mensagens) if self.sessao_ia else 0
             self.pedido, self.marca, self.envio = d.get("pedido", ""), d.get("marca"), d.get("envio")
             self.versao, self.desfaz = d.get("versao", ""), d.get("desfaz")
             self.conferida, self.instrucoes = bool(d.get("conferida")), d.get("instrucoes")
@@ -556,7 +593,8 @@ class Conversa:
             "marca": self.marca, "envio": self.envio, "versao": self.versao, "desfaz": self.desfaz,
             "conferida": self.conferida, "instrucoes": self.instrucoes, "viu": self.viu, "erro": self.erro,
             "tipo_erro": self.tipo_erro, "pendente": self.pendente, "motivo": self.motivo, "passos": self.passos,
-            "mensagens": self.mensagens[-100:]}, ensure_ascii=False, indent=1), encoding="utf-8")
+            "pedidos_conversa": self._pedidos, "mensagens": self.mensagens[-100:]},
+            ensure_ascii=False, indent=1), encoding="utf-8")
 
     def _ir(self, fase: str | None = None, fracao: float | None = None):
         if fase:
@@ -594,9 +632,20 @@ class Conversa:
         return [x if len(x) <= 120 else x[:117].rstrip() + "…" for x in linhas
                 if x and not re.search(r"\w\.(py|md|png|ico)\b", x)][:3]
 
+    def conversa_longa(self) -> bool:
+        """Avisa pelo número de pedidos da pessoa. Respostas e tentativas automáticas não contam."""
+        return self._pedidos >= PEDIDOS_CONVERSA_LONGA
+
+    def _zerar_sessao(self):
+        """Ao deixar de retomar a conversa da IA, o aviso também começa do zero."""
+        self.sessao_ia = None
+        self._pedidos = 0
+
     def dizer(self, quem: str, texto: str):
         """quem: eu, robo, aviso ou erro."""
         if texto.strip():
+            if quem == "eu":  # tentar de novo não acrescenta outra fala da pessoa
+                self._pedidos += 1
             self.mensagens.append({"quem": quem, "texto": texto.strip()})
             self.mudou += 1
 
@@ -663,7 +712,7 @@ class Conversa:
             if not prov.conectado():
                 self._entrar(prov)
             if self.prov is not prov:
-                self.sessao_ia = None  # cada provedor tem a sua conversa
+                self._zerar_sessao()  # cada provedor tem a sua conversa
             self.prov = prov
             if retomar:
                 return lambda: self._pedir(sessao)
@@ -673,7 +722,8 @@ class Conversa:
 
         def volta():
             if saiu and antes[1] != "conta":
-                self.prov = self.sessao_ia = None
+                self.prov = None
+                self._zerar_sessao()
             if self.prov is None:
                 return "escolher"
             if antes[1]:  # o problema de antes continua valendo
@@ -754,6 +804,9 @@ class Conversa:
 
     def _pedir(self, sessao):
         texto = self.pendente
+        # Se a conversa recomeçou com um pedido pendente, ele é o primeiro da nova sessão.
+        if not self._pedidos:
+            self._pedidos = 1
         self._comecar(PASSOS_PEDIDO)
         self._ir("trabalhando")
 
@@ -764,10 +817,12 @@ class Conversa:
             self.conferida = self.viu = False
             if not self.pedido.endswith(texto):  # tentando de novo, ele já está lá
                 self.pedido = f"{self.pedido}\n{texto}".strip()
-            escrever_instrucoes(sessao)
+            regras, enviar_no_pedido = escrever_instrucoes(sessao)
             self._passo(1, "Pensando")
-            regras, antes = minhas_instrucoes(), []
-            if self.sessao_ia and regras != self.instrucoes:  # conversa em andamento pode não reler o AGENTS.md
+            antes = []
+            if enviar_no_pedido:
+                antes.append("# Instruções de quem administra\n\n" + regras)
+            elif self.sessao_ia and regras != self.instrucoes:  # conversa em andamento pode não reler o AGENTS.md
                 antes.append("As instruções de quem administra mudaram. Valem estas, no lugar das anteriores:\n\n"
                              f"{regras or '(nenhuma)'}")
             if self.motivo:
@@ -857,7 +912,7 @@ class Conversa:
             detalhe = erro + "\n" + "".join(restos[-20:])
             registrar_erro(RuntimeError(detalhe[-3000:]), f"IA do SESMT ({prov.nome})")
             if not mudancas():
-                self.sessao_ia = None  # a conversa guardada pode ter sumido: a próxima começa limpa
+                self._zerar_sessao()  # a conversa guardada pode ter sumido: a próxima começa limpa
             raise _erro_da_ia(prov, detalhe)
 
     def parar(self):
@@ -876,7 +931,8 @@ class Conversa:
             return
         shutil.rmtree(BASE.parent, ignore_errors=True)
         self.conferida = self.viu = False
-        self.arquivos, self.pedido, self.envio, self.sessao_ia = [], "", None, None
+        self.arquivos, self.pedido, self.envio = [], "", None
+        self._zerar_sessao()
         self.erro = self.tipo_erro = self.pendente = self.motivo = ""
         self.dizer("aviso", "Mudança descartada. O programa continua como estava.")
         self._ir("livre")
@@ -885,7 +941,8 @@ class Conversa:
     def conversa_nova(self):
         if self.ocupado or self.arquivos:
             return
-        self.mensagens, self.sessao_ia = [], None
+        self.mensagens = []
+        self._zerar_sessao()
         self.erro = self.tipo_erro = self.pendente = self.motivo = ""
         self._ir("livre")
         self._guardar()
