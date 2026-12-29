@@ -57,7 +57,19 @@ def arquivo_versao(v: str) -> Path:
     return destino
 
 
+def conferir_pacote(pasta: Path):
+    """Antes de fechar o instalador: os arquivos sem os quais o programa não abre estão lá?"""
+    dll = f"python{sys.version_info.major}{sys.version_info.minor}.dll"
+    for nome in ("OnSafe.exe", "_internal/" + dll, "_internal/base_library.zip",
+                 "_internal/playwright/driver/node.exe", "_internal/recursos/icone.ico"):
+        item = pasta / nome
+        if not item.is_file() or not item.stat().st_size:
+            raise SystemExit(f"Montagem incompleta. Arquivo ausente ou vazio: {nome}")
+
+
 def main() -> Path:
+    if sys.platform != "win32":
+        sys.exit("A montagem do instalador requer Windows.")
     v = versao()
     print(f"\n=== Gerando Prumo {v} ===\n")
     for falta in ("icone.ico", "marca.png"):
@@ -83,7 +95,8 @@ def main() -> Path:
         "--hidden-import", "onsafe.coleta", "--hidden-import", "onsafe.nuvem",
         "--hidden-import", "onsafe.entrada", "--hidden-import", "onsafe.bandeja",
         "--hidden-import", "onsafe.notificar", "--hidden-import", "onsafe.sincronia",
-        "--hidden-import", "onsafe.usuarios",
+        "--hidden-import", "onsafe.usuarios", "--hidden-import", "onsafe.agenda_tst",
+        "--hidden-import", "onsafe.agenda_tela", "--hidden-import", "onsafe.gestao",
         # o Robô (só administrador) e a prévia da cópia que ele altera
         "--hidden-import", "onsafe.robo", "--hidden-import", "onsafe.robo_tela", "--hidden-import", "onsafe.previa",
         *(["--hidden-import", "onsafe.robo_nuvem"] if (RAIZ / "onsafe" / "robo_nuvem.py").exists() else []),
@@ -97,6 +110,7 @@ def main() -> Path:
         str(RAIZ / "onsafe" / "__main__.py"),
     ], cwd=RAIZ, check=True)
 
+    conferir_pacote(BUILD / "dist" / "OnSafe")
     subprocess.run([achar_iscc(), f"/DVersao={v}", "/Q", str(RAIZ / "instalador" / "onsafe.iss")],
                    cwd=RAIZ, check=True)
     instalador = DIST / f"Prumo-Setup-{v}.exe"

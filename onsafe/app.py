@@ -48,6 +48,10 @@ def desenhar_icone(cv: tk.Canvas, nome: str, cor: str):
         for x, h in ((4, 7), (9, 11), (14, 4)):
             cv.create_rectangle(*p(x - 1.8, 16 - h, x + 1.8, 16), outline=cor, width=w)
         cv.create_line(*p(1.5, 16.5, 16.5, 16.5), fill=cor, width=w)
+    elif nome == "agenda":  # prancheta com um visto
+        cv.create_rectangle(*p(3, 3.5, 15, 16.5), outline=cor, width=w)
+        cv.create_line(*p(6.5, 3, 11.5, 3), fill=cor, width=2.4 * w)
+        cv.create_line(*p(6, 10.5, 8.2, 12.8, 12.2, 8), fill=cor, width=w)
     elif nome == "usuarios":
         cv.create_oval(*p(4, 3, 10, 9), outline=cor, width=w)
         cv.create_arc(*p(1.5, 11, 12.5, 22), start=0, extent=180, style="arc", outline=cor, width=w)
@@ -167,6 +171,7 @@ class App(ctk.CTk):
         self._cache: dict = {}
         self._coleta: dict | None = None
         self._coleta_auto = False
+        self.avisos_leitura: list[str] = []       # o que a última leitura não conseguiu ler (Agenda por TST)
         self._tela_aviso: str | None = None       # tela que abre ao clicar no último aviso
         self._pede_login_onsafety: str | None = None  # a OnSafety pediu login com a janela escondida
         self._texto_ultima = ""
@@ -199,6 +204,7 @@ class App(ctk.CTk):
     def _construir(self, primeira: str):
         """Monta o menu, as placas e as telas com as cores do modo atual (claro ou escuro)."""
         self._montar()
+        from onsafe.agenda_tela import PaginaAgenda
         from onsafe.atualizacoes import PaginaAtualizacoes
         from onsafe.telas import (PaginaAno, PaginaConfiguracoes, PaginaMes, PaginaRanking,
                                   PaginaSegundoPlano, PaginaSemana)
@@ -206,6 +212,7 @@ class App(ctk.CTk):
         self.paginas = {
             "semana": PaginaSemana(self.miolo, self), "mes": PaginaMes(self.miolo, self),
             "ano": PaginaAno(self.miolo, self), "ranking": PaginaRanking(self.miolo, self),
+            "agenda": PaginaAgenda(self.miolo, self),
             "atualizacoes": PaginaAtualizacoes(self.miolo, self),
             "configuracoes": PaginaConfiguracoes(self.miolo, self),
             "segundo_plano": PaginaSegundoPlano(self.miolo, self),
@@ -289,7 +296,8 @@ class App(ctk.CTk):
         menu.pack(fill="both", expand=True, pady=(12, 0))
         self.itens = {}
         for chave, texto in (("semana", "Rotina da semana"), ("mes", "Entregas do mês"),
-                             ("ano", "Entregas do ano"), ("ranking", "Ranking")):
+                             ("ano", "Entregas do ano"), ("ranking", "Ranking"),
+                             ("agenda", "Agenda por TST")):
             self.itens[chave] = ItemMenu(menu, chave, texto, self.mostrar)
             self.itens[chave].pack(fill="x", padx=9, pady=(10 if chave == "semana" else 6, 0))
         # Aparência no pé do menu (desenho aprovado do modo escuro): Claro | Escuro
@@ -566,7 +574,13 @@ class App(ctk.CTk):
         self._coleta_auto = auto
         self.barra.set(0)
         self.barra.pack(side="left", padx=(12, 0))
-        semana, sessao = self.semana, self.sessao
+        # busca o período que a pessoa está vendo; a busca sozinha é sempre a de hoje
+        semana, sessao = date.today() if auto else self.semana, self.sessao
+        janela, renovar = None, False
+        if not auto and self.atual is self.paginas["agenda"]:
+            semana, janela, renovar = self.atual.para_ler()
+        elif not auto and self.atual is self.paginas["mes"]:
+            semana = self.atual._dia_ref()
         self._mostrar_fase()
 
         def progresso(texto, fracao):
@@ -574,7 +588,8 @@ class App(ctk.CTk):
 
         def trabalho():
             try:
-                estado["painel"] = coleta.atualizar(semana, progresso, sessao=sessao, parar=estado["parar"])
+                estado["painel"] = coleta.atualizar(semana, progresso, sessao=sessao, parar=estado["parar"],
+                                                    janela=janela, renovar=renovar)
             except Exception as e:  # noqa: BLE001
                 estado["erro"] = e
 
@@ -659,6 +674,7 @@ class App(ctk.CTk):
                 messagebox.showwarning(NOME_APP, msg, parent=self)
             return
         p = estado["painel"]
+        self.avisos_leitura = p.get("avisos", [])
         self.recarregar(sincronizar=False)
         partes = [f"Pronto: {p.get('visitas_novas', 0)} visita(s) nova(s)"]
         if p.get("avisos"):

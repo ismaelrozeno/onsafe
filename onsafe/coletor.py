@@ -126,11 +126,18 @@ _RE_VISITA = re.compile(r"(\d{2}/\d{2}/\d{2} \d{2}:\d{2}) até (\d{2}/\d{2}/\d{2
 
 
 def _ler_visita(valor: str, texto: str) -> Visita | None:
+    texto = " ".join(texto.split())
+    texto = re.sub(r"(\d{2}/\d{2}/)20(\d\d)(?= )", r"\g<1>\2", texto)
+    texto = re.sub(r"(\d\d:\d\d):\d\d(?= )", r"\1", texto)
+    texto = re.sub(" (?:ate|até) ", " até ", texto, flags=re.I)
     m = _RE_VISITA.search(texto)
     if not m:
         return None
     data = lambda s: datetime.strptime(s, "%d/%m/%y %H:%M")
-    return Visita(valor, data(m.group(1)), data(m.group(2)), m.group(3).lower())
+    try:
+        return Visita(valor, data(m.group(1)), data(m.group(2)), m.group(3).lower())
+    except ValueError:
+        return None
 
 
 class SessaoOnSafety:
@@ -296,6 +303,7 @@ class SessaoOnSafety:
         self._abrir_auditoria()
         self._escolher("obra", obra)
         visitas = [_ler_visita(v, t) for v, t in self._opcoes("historicos") if v]
+        self.historicos_invalidos = visitas.count(None)
         return [v for v in visitas if v]
 
     def baixar_auditoria(self, obra: str, visita: Visita, destino: Path) -> Path:

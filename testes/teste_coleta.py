@@ -125,6 +125,18 @@ baixadas.clear()
 p = coleta.atualizar(SEMANA, caminho_banco=BANCO)
 confere("2ª coleta não baixa nada de novo", baixadas == [] and p["visitas_novas"] == 0)
 
+baixadas.clear()
+dezembro = (date(2026, 12, 1), date(2026, 12, 31))
+coleta.atualizar(SEMANA, caminho_banco=BANCO, janela=dezembro, renovar=True)
+confere("a agenda baixa de novo o período dela", sorted(baixadas) == ["v2", "v3", "v4"])
+baixadas.clear()
+coleta.atualizar(SEMANA, caminho_banco=BANCO, janela=(date(2026, 12, 21), date(2026, 12, 21)), renovar=True)
+confere("a agenda não baixa de novo o que está fora do período", baixadas == ["v4"])
+visita_ruim = "v2"
+coleta.atualizar(SEMANA, caminho_banco=BANCO, janela=dezembro, renovar=True)
+confere("falha mantém o relatório anterior", (coleta.PASTA / "auditoria_v2.xlsx").read_text() == "v2")
+visita_ruim = None
+
 # ── nuvem ──
 n = NuvemFalsa()
 p = coleta.atualizar(SEMANA, sessao=n, caminho_banco=BANCO)
@@ -160,7 +172,7 @@ con = coleta.banco.conectar(BANCO)
 ultima = con.execute("SELECT fim, erro FROM coletas ORDER BY id DESC LIMIT 1").fetchone()
 confere("coleta com erro fica anotada no banco", ultima["fim"] and "senha" in ultima["erro"])
 confere("coletas boas ficam sem erro",
-        con.execute("SELECT COUNT(*) FROM coletas WHERE erro IS NULL AND fim IS NOT NULL").fetchone()[0] == 7)
+        con.execute("SELECT COUNT(*) FROM coletas WHERE erro IS NULL AND fim IS NOT NULL").fetchone()[0] == 10)
 con.close()
 
 # ── botão Cancelar ──

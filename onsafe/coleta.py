@@ -5,7 +5,8 @@ Passo a passo:
   1. abre a OnSafety (SessaoOnSafety) e grava a lista de obras no banco do computador;
   2. para cada parte ativa das 9 obras do DF (171A, 171B, ... 765), lista as visitas e baixa o
      relatório das visitas da semana escolhida e do mês dela, até hoje. Relatório já baixado antes
-     não é baixado de novo (o arquivo fica em %LOCALAPPDATA%\\OnSafe\\coletas);
+     não é baixado de novo (o arquivo fica em %LOCALAPPDATA%\\OnSafe\\coletas), menos o das visitas dos últimos
+     dois dias, que ainda pode mudar, e o do período aberto na Agenda por TST;
   3. grava as visitas no banco, recalcula as notas e devolve o painel (banco.exportar_painel);
   4. se a pessoa entrou na nuvem (sessao), manda tudo para o Supabase do Prumo.
      Se a nuvem falhar, a coleta NÃO se perde: o painel volta com a frase em painel["aviso_nuvem"].
@@ -23,6 +24,8 @@ import time
 from collections.abc import Callable
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from zipfile import BadZipFile
 
 from onsafe import banco
 from onsafe.coletor import ErroOnSafety, LeituraCancelada, SessaoOnSafety
@@ -69,11 +72,18 @@ def _periodo(semana: date, hoje: date) -> tuple[date, date, date, date]:
     return seg, ini, min(fim_prazos, hoje), fim_prazos
 
 
-def _partes_ativas(con) -> list[tuple[str, str]]:
-    """(código da parte, número interno na OnSafety) das partes ativas, na ordem 171A, 171B, ... 765."""
+def _partes_ativas(con, inicio: date = date.min, fim: date = date.max) -> list[tuple[str, str]]:
+    """(código da parte, número interno na OnSafety) das partes ativas, na ordem 171A, 171B, ... 765, mais as que
+    o administrador pôs em "Equipe e obras" e têm responsável no período. O número de uma obra do DF ("171") não traz
+    de volta as partes desligadas dela: só o código da parte ("171B") traz."""
+    from onsafe import gestao
+    extras = set()
+    if gestao.existe(con):
+        extras = {o for o, _, quem, i, f, _ in gestao.escala(con) if quem and i <= fim and f >= inicio}
     return [(r["codigo"] or r["nome"], r["onsafety_id"]) for r in con.execute(
-        """SELECT codigo, nome, onsafety_id FROM obras
-           WHERE ativa = 1 AND onsafety_id IS NOT NULL ORDER BY CAST(grupo AS INTEGER), codigo""")]
+        """SELECT codigo, nome, onsafety_id, ativa, grupo FROM obras
+           WHERE onsafety_id IS NOT NULL ORDER BY CAST(grupo AS INTEGER), codigo""")
+            if r["ativa"] or r["codigo"] in extras or r["grupo"] in extras - banco.OBRAS_DF]
 
 
 def _frase_navegador(erro: str) -> str:
@@ -112,7 +122,8 @@ def precisa_coletar(con, agora: datetime | None = None) -> bool:
 
 def atualizar(semana: date, progresso: Progresso | None = None, sessao=None, *,
               parar: threading.Event | None = None, so_obras: set[str] | None = None,
-              caminho_banco: Path | str | None = None) -> dict:
+              caminho_banco: Path | str | None = None,
+              janela: tuple[date, date] | None = None, renovar: bool = False) -> dict:
     """Baixa as visitas da OnSafety, grava no banco, recalcula e devolve o painel da semana.
 
     semana:   qualquer dia da semana que a tela está mostrando.
@@ -121,6 +132,9 @@ def atualizar(semana: date, progresso: Progresso | None = None, sessao=None, *,
     parar:    sinal do botão Cancelar. Ligado, a leitura para em alguns segundos e sobe LeituraCancelada. As
               visitas já lidas ficam no banco e os relatórios baixados não são baixados de novo; as notas não são
               recalculadas (com metade das obras lidas, as outras apareceriam como "não fez").
+    janela:   período aberto na Agenda por TST: busca também as visitas dele. As notas continuam sendo as da semana e
+              do mês de `semana`, senão um mês lido pela metade viraria "não fez".
+    renovar:  baixa de novo os relatórios da janela, para pegar o que foi corrigido na OnSafety.
     so_obras: só para testes, ex.: {"171C"} lê só essa parte. O programa não usa.
 
     Erros da OnSafety (login, site fora do ar) sobem como ErroOnSafety, com a frase pronta para a tela.
@@ -132,6 +146,12 @@ def atualizar(semana: date, progresso: Progresso | None = None, sessao=None, *,
 
     hoje = date.today()
     seg, ini, fim_visitas, fim_prazos = _periodo(semana, hoje)
+    # a entrega feita antes do prazo, na mesma semana, também conta: por isso lê desde a segunda da semana do começo
+    ini_visitas = segunda_da_semana(ini)
+    if janela:
+        ini_visitas = min(ini_visitas, segunda_da_semana(janela[0].replace(day=1)))
+        fim_mes = _periodo(janela[1].replace(day=7), hoje)[3]
+        fim_visitas = min(hoje, max(fim_visitas, fim_mes, segunda_da_semana(janela[1]) + timedelta(days=6)))
     PASTA.mkdir(parents=True, exist_ok=True)
     con = banco.conectar(caminho_banco)
     # anota o começo da coleta (tabela coletas): a tela pode mostrar "atualizado em ..." e erros antigos
@@ -146,7 +166,7 @@ def atualizar(semana: date, progresso: Progresso | None = None, sessao=None, *,
             with SessaoOnSafety(parar=parar) as s:
                 _avisar(progresso, "Lendo a lista de obras", 0.03)
                 banco.registrar_obras(con, s.listar_obras())
-                partes = _partes_ativas(con)
+                partes = _partes_ativas(con, ini_visitas, fim_visitas)
                 if so_obras:
                     partes = [p for p in partes if p[0] in so_obras]
                 if not partes:
@@ -157,24 +177,36 @@ def atualizar(semana: date, progresso: Progresso | None = None, sessao=None, *,
                     # 5% a 85% da barra: a leitura das obras é a parte demorada
                     base = 0.05 + 0.80 * (i - 1) / len(partes)
                     _avisar(progresso, f"Lendo a obra {codigo} ({i} de {len(partes)})", base)
-                    visitas = [v for v in s.listar_visitas(obra) if ini <= v.inicio.date() <= fim_visitas]
+                    visitas = [v for v in s.listar_visitas(obra) if ini_visitas <= v.inicio.date() <= fim_visitas]
+                    invalidos = getattr(s, "historicos_invalidos", 0)
+                    if invalidos:
+                        avisos.append(f"Obra {codigo}: não consegui ler a data de {invalidos} visita(s).")
                     for j, v in enumerate(sorted(visitas, key=lambda v: v.inicio), start=1):
                         _conferir_parar(parar)
                         arq = PASTA / f"auditoria_{v.id}.xlsx"
+                        dia = v.inicio.date()
+                        baixar = (not arq.exists() or (hoje - dia).days <= 2
+                                  or bool(renovar and janela and janela[0] <= dia <= janela[1]))
                         try:
-                            if not arq.exists():  # já baixado numa coleta anterior: não baixa de novo
+                            if baixar:
                                 _avisar(progresso, f"Baixando a visita de {v.inicio:%d/%m} da obra {codigo} "
                                                    f"({j} de {len(visitas)})",
                                         base + 0.80 / len(partes) * (j - 1) / len(visitas))
-                                s.baixar_auditoria(obra, v, arq)
-                            a = ler_auditoria(arq)
+                                # só troca o arquivo depois de conseguir ler o novo: se falhar, o antigo fica
+                                with TemporaryDirectory(dir=PASTA) as tmp:
+                                    novo = Path(tmp) / "visita.xlsx"
+                                    s.baixar_auditoria(obra, v, novo)
+                                    a = ler_auditoria(novo)
+                                    novo.replace(arq)
+                            else:
+                                a = ler_auditoria(arq)
                         except ErroOnSafety as e:
                             # problema só nesta visita (ex.: relatório vazio): anota e segue para a próxima
                             avisos.append(f"Obra {codigo}, visita de {v.inicio:%d/%m %H:%M}: {e}")
                             continue
-                        except (ValueError, OSError, KeyError) as e:
-                            # arquivo estragado (download cortado): apaga para baixar de novo na próxima vez
-                            arq.unlink(missing_ok=True)
+                        except (ValueError, OSError, KeyError, BadZipFile) as e:
+                            if not baixar:  # o arquivo guardado estragou: apaga para baixar de novo na próxima vez
+                                arq.unlink(missing_ok=True)
                             avisos.append(f"Obra {codigo}, visita de {v.inicio:%d/%m %H:%M}: o relatório "
                                           f"veio com defeito ({type(e).__name__}). Tente atualizar de novo.")
                             continue

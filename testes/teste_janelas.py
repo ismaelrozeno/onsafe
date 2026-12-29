@@ -38,8 +38,8 @@ def janela(nome):
 
 janelas = [n for n in classes if janela(n)]
 confere("achou as janelinhas", len(janelas) >= 8, janelas)
-for n in janelas:  # direto, ou pelo rodape()/pe() das janelas de conta e de usuários
-    confere(f"{n} abre no meio", classes[n][1] & {"centralizar", "rodape", "pe"})
+for n in janelas:  # direto, ou pelo rodape()/pe() das janelas de conta e de usuários, e pelo _pronto() das janelas da agenda
+    confere(f"{n} abre no meio", classes[n][1] & {"centralizar", "rodape", "pe", "_pronto"})
 
 
 # ── a conta do lugar ──
