@@ -1,8 +1,8 @@
 """
-Ícone do Prumo perto do relógio (área de notificação do Windows), igual ao do Gestão DP.
+Ícone do Performance SST perto do relógio (área de notificação do Windows), igual ao do Gestão DP.
 
 O X da janela esconde o programa ali, e ele continua buscando a OnSafety e avisando. Clique no ícone (ou
-"Abrir o Prumo" no botão direito) traz a janela de volta. O ícone roda numa thread própria (pystray); os
+"Abrir o Performance SST" no botão direito) traz a janela de volta. O ícone roda numa thread própria (pystray); os
 cliques viram pedidos numa fila que a janela atende no laço do Tk (o Tk não aceita outra thread).
 """
 
@@ -11,7 +11,7 @@ from __future__ import annotations
 import queue
 import threading
 
-NOME_APP = "Prumo"
+NOME_APP = "Performance SST"
 NIN_BALLOONUSERCLICK = 0x405  # o Windows manda isto quando a pessoa clica no aviso
 
 
