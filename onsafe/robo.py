@@ -2,7 +2,7 @@
 IA do SESMT (só para administrador): a pessoa pede uma mudança e o ChatGPT ou o Claude altera o programa.
 
 Quem trabalha é o programa oficial de cada empresa (Codex, da OpenAI, e Claude Code, da Anthropic), sem alteração,
-ligado na conta da própria pessoa. O OnSafe só abre esse programa numa CÓPIA do código, mostra a conversa, confere
+ligado na conta da própria pessoa. O Prumo só abre esse programa numa CÓPIA do código, mostra a conversa, confere
 o resultado e pede o envio. Nada aqui precisa de administrador do Windows: tudo fica em %LOCALAPPDATA%\\OnSafe\\robo.
 Nenhuma chave de publicar ou do banco fica no programa: quem publica é a nuvem (robo_nuvem.py, parte da Chloe).
 """
@@ -37,7 +37,7 @@ LIMITE_MEMORIA = 32 * 1024  # bytes do AGENTS.md, incluindo títulos e quebras d
 PEDIDOS_CONVERSA_LONGA = 20  # sugestão para trocar de assunto, sem tentar medir o limite do provedor
 TEMPO_LIMITE = 30 * 60
 SEM_JANELA = 0x08000000  # CREATE_NO_WINDOW
-ENVIO_DESLIGADO = ("O envio para todos ainda não está ligado na nuvem do OnSafe. A mudança ficou guardada neste "
+ENVIO_DESLIGADO = ("O envio para todos ainda não está ligado na nuvem do Prumo. A mudança ficou guardada neste "
                    "computador.")
 
 # A IA não mexe em quem protege a conta, a atualização, a nuvem e ela mesma. A nuvem confere esta lista de novo.
@@ -76,7 +76,7 @@ class Provedor:
     tamanho = 0  # MB que baixa
 
     def exe(self) -> list[str]:
-        """O programa oficial, baixado na pasta do OnSafe. A variável de ambiente é só para os testes."""
+        """O programa oficial, baixado na pasta do Prumo. A variável de ambiente é só para os testes."""
         if teste := os.environ.get(f"ONSAFE_ROBO_{self.chave.upper()}"):
             return json.loads(teste)
         return [str(PASTA / "programas" / self.chave / self.arquivo)]
@@ -85,7 +85,7 @@ class Provedor:
         return Path(self.exe()[0]).exists()
 
     def ambiente(self) -> dict:
-        """Sem chaves de API do computador (senão cobraria fora do plano) e com a conta numa pasta só do OnSafe."""
+        """Sem chaves de API do computador (senão cobraria fora do plano) e com a conta numa pasta só do Prumo."""
         amb = {k: v for k, v in os.environ.items()
                if not k.upper().startswith(("CLAUDE", "ANTHROPIC_", "OPENAI_", "CODEX_"))}
         if not os.environ.get("ONSAFE_ROBO_CONTA_DO_PC"):  # só nos testes usa a conta que já está no computador
@@ -202,7 +202,7 @@ def _erro_da_ia(prov: Provedor, texto: str) -> ErroRobo:
 # ── baixar o programa oficial ──
 
 def _abrir(url: str, tempo=30):
-    return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "OnSafe"}), timeout=tempo)
+    return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Prumo"}), timeout=tempo)
 
 
 def _ler(url: str) -> bytes:
@@ -278,7 +278,7 @@ def instalar(prov: Provedor, progresso, parar: threading.Event):
         else:
             os.replace(parcial, novo / prov.arquivo)
         if not (novo / prov.arquivo).exists():
-            raise ErroRobo(f"O pacote do {prov.nome} mudou de formato. Avise quem cuida do OnSafe.")
+            raise ErroRobo(f"O pacote do {prov.nome} mudou de formato. Avise quem cuida do Prumo.")
         shutil.rmtree(destino, ignore_errors=True)
         os.replace(novo, destino)
     except (OSError, http.client.HTTPException, tarfile.TarError) as e:
@@ -323,7 +323,7 @@ def baixar_codigo(sessao):
     """Põe em BASE o código da versão que está no ar e começa a cópia igual a ele."""
     nuvem = _nuvem()
     if nuvem is None and getattr(sys, "frozen", False):
-        raise ErroRobo("A IA do SESMT ainda não está ligada na nuvem do OnSafe. Falta essa parte para ela receber o código.")
+        raise ErroRobo("A IA do SESMT ainda não está ligada na nuvem do Prumo. Falta essa parte para ela receber o código.")
     shutil.rmtree(BASE.parent, ignore_errors=True)
     BASE.mkdir(parents=True)
     if nuvem is not None:
@@ -399,7 +399,7 @@ def buscar_instrucoes(sessao) -> dict:
     from onsafe.nuvem import ErroNuvem
     n = _nuvem()
     if n is None:
-        raise ErroNuvem("As instruções ainda não estão ligadas na nuvem do OnSafe.")
+        raise ErroNuvem("As instruções ainda não estão ligadas na nuvem do Prumo.")
     r = n.ler_instrucoes(sessao)
     if r["versao"]:
         _copiar_instrucoes(r["texto"])
@@ -411,7 +411,7 @@ def salvar_instrucoes(sessao, texto: str, versao: int):
     from onsafe.nuvem import ErroNuvem
     n = _nuvem()
     if n is None:
-        raise ErroNuvem("As instruções ainda não estão ligadas na nuvem do OnSafe.")
+        raise ErroNuvem("As instruções ainda não estão ligadas na nuvem do Prumo.")
     n.salvar_instrucoes(sessao, texto.strip(), versao)
     _copiar_instrucoes(texto)
 
@@ -452,7 +452,7 @@ def escrever_instrucoes(sessao=None) -> tuple[str, bool]:
         registrar_erro(e, "instruções da IA do SESMT")
     memoria = recurso("robo-instrucoes.md").read_text(encoding="utf-8").encode("utf-8")
     if len(memoria) > LIMITE_MEMORIA:
-        raise ErroRobo("As regras do OnSafe passaram do limite de memória da IA. Peça à equipe para revisá-las.")
+        raise ErroRobo("As regras do Prumo passaram do limite de memória da IA. Peça à equipe para revisá-las.")
     regras = minhas_instrucoes()
     extras = ("\n\n# Instruções de quem administra\n\n" + regras).encode("utf-8") if regras else b""
     # Até 8.000 caracteres podem ocupar 32.000 bytes. Nesse caso, mande as regras inteiras no pedido.
@@ -514,7 +514,7 @@ def abrir_previa() -> subprocess.Popen:
 
 OCUPADO = {"instalando", "entrando", "trabalhando", "conferindo", "enviando", "publicando"}
 PASSOS_CONTA = ("Baixar o programa oficial", "Entrar na sua conta", "Pronto para usar")
-PASSOS_PEDIDO = ("Pegar uma cópia do OnSafe", "Fazer a mudança", "Abrir todas as telas para conferir")
+PASSOS_PEDIDO = ("Pegar uma cópia do Prumo", "Fazer a mudança", "Abrir todas as telas para conferir")
 PASSOS_ENVIO = ("Enviar para a nuvem", "Conferir na nuvem", "Montar a versão nova", "Publicar em Atualizações")
 PAGINA_DE_ENTRAR = re.compile(r"https://(?:[\w-]+\.)*(?:openai\.com|chatgpt\.com|claude\.ai|claude\.com|anthropic\.com)"
                               r"/[^\s\x1b\"'<>]+")
@@ -673,7 +673,7 @@ class Conversa:
                     registrar_erro(e, "IA do SESMT")
                     errou("Algo deu errado. O erro foi anotado em erros.log.", "parou")
                 elif str(e).startswith("Sem conexão"):
-                    errou("Não consegui falar com a nuvem do OnSafe.", "internet")
+                    errou("Não consegui falar com a nuvem do Prumo.", "internet")
                 else:
                     errou(str(e), "parou")
             finally:
@@ -735,7 +735,7 @@ class Conversa:
         self._em_fundo(fazer, volta)
 
     def _sair(self, prov: Provedor):
-        """Sai da conta só aqui no OnSafe. A conversa e a mudança ficam guardadas."""
+        """Sai da conta só aqui no Prumo. A conversa e a mudança ficam guardadas."""
         try:
             prov._rodar(*prov.args_sair)
         except (OSError, subprocess.SubprocessError) as e:
@@ -743,7 +743,7 @@ class Conversa:
             raise ErroRobo(f"Não consegui sair do {prov.nome}. Tente de novo.") from e
 
     def _entrar(self, prov: Provedor):
-        """O programa oficial abre o navegador na página da empresa; a senha nunca passa pelo OnSafe."""
+        """O programa oficial abre o navegador na página da empresa; a senha nunca passa pelo Prumo."""
         self._proc = subprocess.Popen([*prov.exe(), *prov.args_entrar], env=prov.ambiente(), stdin=subprocess.PIPE,
                                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                                       encoding="utf-8", errors="replace", creationflags=SEM_JANELA)
@@ -853,7 +853,7 @@ class Conversa:
                     break
                 self._passo(1, "Achei um erro e estou consertando")
                 self._ir("trabalhando")
-                self._turno("O OnSafe abriu todas as telas da cópia e deu este erro. Conserte:\n\n" + problema[-3000:])
+                self._turno("O Prumo abriu todas as telas da cópia e deu este erro. Conserte:\n\n" + problema[-3000:])
             raise ErroRobo("A mudança ainda dá erro ao abrir as telas, então não pode ser enviada. "
                            "Explique de outro jeito ou descarte.")
 
@@ -970,7 +970,7 @@ class Conversa:
             arquivos = {**mudancas(), HISTORICO: linha_historico(self.pedido, resumo)}
             self.envio, self.versao, self.desfaz = None, "", None
             self.envio = nuvem.enviar_mudanca(sessao, self.marca, arquivos, resumo, self.pedido)
-            self._guardar()  # fechar o OnSafe agora não perde o envio
+            self._guardar()  # fechar o Prumo agora não perde o envio
             self._acompanhar(nuvem, sessao)
 
         self._em_fundo(fazer, self._volta_do_envio)
@@ -1010,7 +1010,7 @@ class Conversa:
         self._ir("publicada")  # sem versão: a tela diz que ainda está saindo
 
     def seguir_envio(self, sessao):
-        """Volta a acompanhar um envio que ainda não terminou (o OnSafe foi fechado ou a nuvem demorou)."""
+        """Volta a acompanhar um envio que ainda não terminou (o Prumo foi fechado ou a nuvem demorou)."""
         if self.fase != "publicada" or not self.envio or self.versao:
             return
         self._ir("publicando")

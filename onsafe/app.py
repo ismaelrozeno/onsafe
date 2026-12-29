@@ -1,5 +1,5 @@
 """
-Janela principal do OnSafe: barra lateral (placa verde com o nome + menu), placa de título em cima,
+Janela principal do Prumo: barra lateral (placa verde com o nome + menu), placa de título em cima,
 a página no meio e a legenda embaixo. Visual "J · Sinalização de segurança" da Kara.
 
 Cada página (telas.py e atualizacoes.py) monta o próprio miolo e diz o que vai no lado direito da placa de
@@ -24,7 +24,7 @@ from onsafe import VERSAO
 from onsafe import tema as T
 from onsafe.comum import carregar_config, recurso, registrar_erro, salvar_config
 
-NOME_APP = "OnSafe"
+NOME_APP = "Prumo"
 
 
 def desenhar_icone(cv: tk.Canvas, nome: str, cor: str):
@@ -161,7 +161,7 @@ class App(ctk.CTk):
             self.after(50, lambda: self.state("zoomed"))
 
         self.semana = date.today()
-        self.sessao = None      # conta do OnSafe (obrigatória): a tela de conta preenche ao entrar
+        self.sessao = None      # conta do Prumo (obrigatória): a tela de conta preenche ao entrar
         self.entrou = False     # já passou pela tela de conta
         self.sem_internet = False  # entrou com a conta guardada, mas sem internet
         self._cache: dict = {}
@@ -282,7 +282,7 @@ class App(ctk.CTk):
             pass
         txt = ctk.CTkFrame(nome, fg_color="transparent")
         txt.pack(side="left")
-        T.rotulo(txt, "OnSafe", "white", 23, "bold", height=26).pack(anchor="w")
+        T.rotulo(txt, "Prumo", "white", 23, "bold", height=26).pack(anchor="w")
         T.rotulo(txt, "Rotina SSMA · DF", "white", 11.5, height=14).pack(anchor="w")
 
         menu = T.Placa(lado)
@@ -555,7 +555,7 @@ class App(ctk.CTk):
             if self.escondido():
                 self._pede_login_onsafety = ""
                 self._avisar("aviso_leitura", "Falta entrar na OnSafety",
-                             "Abra o OnSafe para entrar com o e-mail e a senha da OnSafety.", tela="configuracoes")
+                             "Abra o Prumo para entrar com o e-mail e a senha da OnSafety.", tela="configuracoes")
                 return
             # ainda não entrou na OnSafety neste computador: pede o login aqui dentro e depois busca
             from onsafe.telas import DialogoOnSafety
@@ -638,7 +638,7 @@ class App(ctk.CTk):
                 self.status("A OnSafety pediu o login de novo.", T.OBRIG)
                 if silencioso:
                     self._pede_login_onsafety = str(e)
-                    self._avisar("aviso_leitura", "A OnSafety pediu o login de novo", "Abra o OnSafe para entrar.",
+                    self._avisar("aviso_leitura", "A OnSafety pediu o login de novo", "Abra o Prumo para entrar.",
                                  tela="configuracoes")
                     return
                 from onsafe.telas import DialogoOnSafety
@@ -672,7 +672,7 @@ class App(ctk.CTk):
                 texto += ("\n\n" if texto else "") + p["aviso_nuvem"]
             messagebox.showinfo(NOME_APP, "A leitura terminou, com estes avisos:\n\n" + texto, parent=self)
 
-    # ── conta do OnSafe (obrigatória) ──
+    # ── conta do Prumo (obrigatória) ──
     def abrir_conta(self, modo: str = "conferir", aviso: str = ""):
         """Cobre a janela inteira com a tela de conta (entrar / criar conta). Some quando a pessoa entra."""
         from onsafe.entrada import TelaConta
@@ -837,12 +837,12 @@ class App(ctk.CTk):
             self.cfg["aviso_bandeja_visto"] = True
             salvar_config(self.cfg)
             if not valor(self.cfg, "notificacoes"):
-                messagebox.showinfo(NOME_APP, "O OnSafe continua aberto aqui perto do relógio. Clique no ícone "
+                messagebox.showinfo(NOME_APP, "O Prumo continua aberto aqui perto do relógio. Clique no ícone "
                                               "para abrir. Para fechar de vez: botão direito no ícone › Sair do "
                                               "programa.", parent=self)
         self.withdraw()
         if primeira and valor(self.cfg, "notificacoes"):
-            self.bandeja.avisar("O OnSafe continua aberto aqui perto do relógio",
+            self.bandeja.avisar("O Prumo continua aberto aqui perto do relógio",
                                 "Clique no ícone para abrir. Para fechar de vez: botão direito › Sair do programa.")
 
     def _ciclo(self):
@@ -928,7 +928,7 @@ class App(ctk.CTk):
     def aviso_atualizacao(self, versao: str | None):
         self.itens["atualizacoes"].numero("1" if versao else None)
         if versao and self.escondido() and self.cfg.get("versao_avisada") != versao:
-            if self._avisar("aviso_versao", f"Versão nova do OnSafe: {versao}",
+            if self._avisar("aviso_versao", f"Versão nova do Prumo: {versao}",
                             "Clique para ver o que mudou e atualizar.", tela="atualizacoes"):
                 self.cfg["versao_avisada"] = versao
                 salvar_config(self.cfg)

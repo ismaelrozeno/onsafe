@@ -1,5 +1,5 @@
 """
-Banco de dados do OnSafe.
+Banco de dados do Prumo.
 
 Hoje ele é um arquivo SQLite no próprio PC (%LOCALAPPDATA%\\OnSafe\\onsafe.db), como no Gestão DP:
 não precisa de conta, de internet nem de senha. As tabelas têm o mesmo desenho do arquivo

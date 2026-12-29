@@ -141,7 +141,7 @@ def preparar():
     escrever(INIT, re.sub(r'VERSAO = "[\d.]+"', f'VERSAO = "{p["versao"]}"', ler(base, INIT)))
 
     git("add", "-A", "--", "onsafe", CHANGELOG)
-    git(*AUTOR, "commit", "-q", "-m", f"OnSafe {p['versao']}: "
+    git(*AUTOR, "commit", "-q", "-m", f"Prumo {p['versao']}: "
         + ("mudança feita pela IA do SESMT" if p["tipo"] == "mudanca" else f"desfaz a {atual}") + f"\n\nPedido {p['id']}")
     commit = git("rev-parse", "HEAD")
     git("push", "-q", "origin", f"+{commit}:refs/heads/pronta/{p['id']}")
@@ -220,7 +220,7 @@ def publicar_versao(pasta: Path = RAIZ / "instalador-pronto"):
     if not re.fullmatch(r"[0-9a-f]{40}", commit) or git("rev-parse", "FETCH_HEAD") != commit:
         raise Recusa("o código montado não é o que foi conferido.")
     v, repo = p["versao"], publicador.REPO_ATUALIZACOES
-    instalador = pasta / f"OnSafe-Setup-{v}.exe"
+    instalador = pasta / f"Prumo-Setup-{v}.exe"
     if [a.name for a in pasta.iterdir()] != [instalador.name] or instalador.read_bytes()[:2] != b"MZ":
         raise Recusa("o instalador não veio como esperado.")
 
@@ -230,11 +230,13 @@ def publicar_versao(pasta: Path = RAIZ / "instalador-pronto"):
     info["data"] = datetime.now(BRASILIA).strftime("%d/%m/%Y")
     arq_json, fixo = pasta / "versao.json", pasta / publicador.INSTALADOR_FIXO
     arq_json.write_text(json.dumps(info, ensure_ascii=False, indent=2), encoding="utf-8")
+    antigo = pasta / publicador.INSTALADOR_ANTIGO
     shutil.copyfile(instalador, fixo)
+    shutil.copyfile(instalador, antigo)
 
     # 1) sobe tudo como rascunho: ninguém vê ainda, e é a parte que mais demora e falha
-    gh("release", "create", f"v{v}", str(instalador), str(fixo), str(arq_json), "--repo", repo,
-       "--title", f"OnSafe {v}", "--notes", notas, "--draft")
+    gh("release", "create", f"v{v}", str(instalador), str(fixo), str(arq_json), str(antigo),
+       "--repo", repo, "--title", f"Prumo {v}", "--notes", notas, "--draft")
     # 2) o código principal vira a versão nova; 3) o rascunho aparece para todos
     # Se o 3 falhar, o 2 volta atrás: o código guardado tem que ser sempre o que está no ar.
     try:

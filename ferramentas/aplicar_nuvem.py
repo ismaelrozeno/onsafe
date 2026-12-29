@@ -1,8 +1,8 @@
 """
-Aplica as partes 2 e 3 da nuvem do OnSafe (contas com cadastro, LGPD, a sincronia de todos os dados
+Aplica as partes 2 e 3 da nuvem do Prumo (contas com cadastro, LGPD, a sincronia de todos os dados
 e as travas da página Usuários).
 
-Faz duas coisas no projeto Supabase do OnSafe:
+Faz duas coisas no projeto Supabase do Prumo:
   1. roda o banco/supabase_02_conta.sql e o supabase_03_usuarios.sql (pode rodar de novo sem estragar);
   2. liga o cadastro pela tela com a regra da senha forte (a mesma da tela: 8 caracteres, maiúscula,
      minúscula, número e símbolo) e sem e-mail de confirmação (o administrador libera a conta).
@@ -17,7 +17,7 @@ Uso (na pasta do projeto):
   python ferramentas/aplicar_nuvem.py --aplicar        aplica de verdade
   python ferramentas/aplicar_nuvem.py --aplicar --admin ismael@empresa.com.br
 
-Só rodar com a aprovação do Ismael: é o banco de produção do OnSafe.
+Só rodar com a aprovação do Ismael: é o banco de produção do Prumo.
 """
 
 from __future__ import annotations
@@ -71,7 +71,7 @@ def _sql(texto: str):
 
 
 def main():
-    p = argparse.ArgumentParser(description="Aplica as partes 2 e 3 da nuvem do OnSafe")
+    p = argparse.ArgumentParser(description="Aplica as partes 2 e 3 da nuvem do Prumo")
     p.add_argument("--aplicar", action="store_true", help="aplica de verdade (sem isto, só mostra)")
     p.add_argument("--admin", help="e-mail que vira administrador ao se cadastrar")
     a = p.parse_args()

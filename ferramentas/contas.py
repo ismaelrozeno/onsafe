@@ -1,7 +1,7 @@
 """
-Contas do OnSafe (só para o administrador).
+Contas do Prumo (só para o administrador).
 
-O OnSafe tem login próprio, separado do Portal do DP: ninguém se cadastra sozinho; o administrador
+O Prumo tem login próprio, separado do Portal do DP: ninguém se cadastra sozinho; o administrador
 cria a conta aqui e já coloca a pessoa na equipe (tabela onsafe.equipe).
 
 Uso (na pasta do projeto):
@@ -118,7 +118,7 @@ def ligar(email: str, ativo: bool):
 
 
 if __name__ == "__main__":
-    p = argparse.ArgumentParser(description="Contas do OnSafe (administrador)")
+    p = argparse.ArgumentParser(description="Contas do Prumo (administrador)")
     sub = p.add_subparsers(dest="acao", required=True)
     c = sub.add_parser("criar")
     c.add_argument("email")

@@ -1,4 +1,4 @@
-# Confere, monta e publica uma mudança feita pelo robô do OnSafe. Quem chama é a função da nuvem "robo".
+# Confere, monta e publica uma mudança feita pelo robô do Prumo. Quem chama é a função da nuvem "robo".
 #
 # Três etapas em máquinas separadas, de propósito:
 #   preparar  confere o que mudou e escreve a versão nova. Não roda o código alterado.
@@ -71,7 +71,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: instalador
-          path: dist/OnSafe-Setup-*.exe
+          path: dist/Prumo-Setup-*.exe
           if-no-files-found: error
           retention-days: 3
           compression-level: 0

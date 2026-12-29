@@ -1,9 +1,9 @@
 """
-Teste do OnSafe (prova de conceito, sem tela ainda):
+Teste do Prumo (prova de conceito, sem tela ainda):
 entra na OnSafety, pega as visitas de UMA obra numa semana, baixa o relatório de cada uma
 e mostra quais demandas da rotina semanal ficariam como feitas.
 
-Não grava nada na OnSafety. As visitas lidas vão para o banco LOCAL do OnSafe (%LOCALAPPDATA%\\OnSafe\\onsafe.db,
+Não grava nada na OnSafety. As visitas lidas vão para o banco LOCAL do Prumo (%LOCALAPPDATA%\\OnSafe\\onsafe.db,
 veja onsafe/banco.py); depois rode `python atualizar_banco.py <data>` para ver o calendário e o ranking.
 Os Excel baixados ficam em %LOCALAPPDATA%\\OnSafe\\coletas
 (têm nomes e respostas da equipe, por isso ficam fora da pasta do projeto e do git).
@@ -49,7 +49,7 @@ def main(nome_obra: str, dia: date):
             if not arq.exists():  # já baixado antes: não pede de novo à OnSafety
                 s.baixar_auditoria(obra, v, arq)
             a = ler_auditoria(arq)
-            # guarda a visita no banco local do OnSafe (o arquivo onsafe.db, ao lado das coletas)
+            # guarda a visita no banco local do Prumo (o arquivo onsafe.db, ao lado das coletas)
             banco.salvar_visita(con, v.id, a.obra or nome_obra, a.executado_por, a.inicio or v.inicio,
                                 a.fim or v.fim, a.setores, str(arq), email=v.email, obra_onsafety_id=obra)
             for setor in a.setores_feitos():

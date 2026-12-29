@@ -1,5 +1,5 @@
 """
-Enche o banco do OnSafe com os relatórios que já estão baixados e mostra o resultado de uma semana.
+Enche o banco do Prumo com os relatórios que já estão baixados e mostra o resultado de uma semana.
 Não abre a OnSafety: só lê os arquivos de %LOCALAPPDATA%\\OnSafe\\coletas (quem baixa é o teste_semana.py).
 
 Uso:  python atualizar_banco.py 2026-12-14

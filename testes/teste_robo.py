@@ -250,7 +250,7 @@ ate(c, "enviando", "publicando", "publicada")
 ate(c, "publicada")
 ver("desfazer publica a anterior", "0.3.1" in c.mensagens[-1]["texto"] and c.versao == "0.3.1" and c.desfaz)
 
-# OnSafe fechado no meio da publicação: ao abrir de novo, continua acompanhando o mesmo envio
+# Prumo fechado no meio da publicação: ao abrir de novo, continua acompanhando o mesmo envio
 time.sleep(.3)
 c.envio, c.versao, c.desfaz = "e1", "", None
 c._guardar()

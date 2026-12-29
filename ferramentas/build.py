@@ -1,6 +1,6 @@
 """
 Gera o instalador:  python ferramentas/build.py
-Saída: dist/OnSafe-Setup-<versão>.exe  (o único arquivo para levar a outro PC)
+Saída: dist/Prumo-Setup-<versão>.exe  (o único arquivo para levar a outro PC)
 
 1) PyInstaller monta o programa (pasta com o .exe + Python embutido) em build/dist/OnSafe
 2) Inno Setup empacota essa pasta num instalador que NÃO pede administrador
@@ -46,11 +46,11 @@ def arquivo_versao(v: str) -> Path:
   ffi=FixedFileInfo(filevers=({n}), prodvers=({n})),
   kids=[StringFileInfo([StringTable('041604B0', [
     StringStruct('CompanyName', 'SSMA Direcional DF'),
-    StringStruct('FileDescription', 'OnSafe - rotina de segurança do trabalho'),
+    StringStruct('FileDescription', 'Prumo - rotina de segurança do trabalho'),
     StringStruct('FileVersion', '{v}'),
     StringStruct('InternalName', 'OnSafe'),
     StringStruct('OriginalFilename', 'OnSafe.exe'),
-    StringStruct('ProductName', 'OnSafe'),
+    StringStruct('ProductName', 'Prumo'),
     StringStruct('ProductVersion', '{v}')])]),
     VarFileInfo([VarStruct('Translation', [1046, 1200])])])
 """, encoding="utf-8")
@@ -59,7 +59,7 @@ def arquivo_versao(v: str) -> Path:
 
 def main() -> Path:
     v = versao()
-    print(f"\n=== Gerando OnSafe {v} ===\n")
+    print(f"\n=== Gerando Prumo {v} ===\n")
     for falta in ("icone.ico", "marca.png"):
         if not (RAIZ / "onsafe" / "recursos" / falta).exists():
             sys.exit(f"Falta onsafe/recursos/{falta}. Gere com:  python ferramentas/icone.py")
@@ -99,7 +99,7 @@ def main() -> Path:
 
     subprocess.run([achar_iscc(), f"/DVersao={v}", "/Q", str(RAIZ / "instalador" / "onsafe.iss")],
                    cwd=RAIZ, check=True)
-    instalador = DIST / f"OnSafe-Setup-{v}.exe"
+    instalador = DIST / f"Prumo-Setup-{v}.exe"
     print(f"\nPronto: {instalador}  ({instalador.stat().st_size / 1e6:.1f} MB)")
     return instalador
 

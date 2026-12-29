@@ -1,4 +1,4 @@
--- OnSafe no Supabase, parte 5: as instruções do robô (IA do SESMT), iguais para todos os administradores.
+-- Prumo no Supabase, parte 5: as instruções do robô (IA do SESMT), iguais para todos os administradores.
 -- Pedido do Ismael (28/12/2026): "esse robo tem que receber algumas instruções minha" e ficar "interligado" com o time.
 --
 -- Por que na nuvem: o texto que vem junto do programa só muda quando sai uma versão nova. O que está aqui vale no
@@ -27,7 +27,7 @@ create or replace function onsafe.robo_ler_instrucoes() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if not onsafe.e_admin() then
-    raise exception 'Só o administrador do OnSafe vê as instruções da IA.' using errcode = '42501';
+    raise exception 'Só o administrador do Prumo vê as instruções da IA.' using errcode = '42501';
   end if;
   return coalesce(
     (select jsonb_build_object('versao', i.id, 'texto', i.texto, 'autor', coalesce(e.nome, ''), 'quando', i.criado_em)
@@ -49,7 +49,7 @@ declare
   novo  bigint;
 begin
   if not onsafe.e_admin() then
-    raise exception 'Só o administrador do OnSafe muda as instruções da IA.' using errcode = '42501';
+    raise exception 'Só o administrador do Prumo muda as instruções da IA.' using errcode = '42501';
   end if;
   if length(limpo) > 8000 then
     raise exception 'As instruções passaram de 8.000 letras. Deixe só o que a IA precisa seguir sempre.'

@@ -1,4 +1,4 @@
--- OnSafe no Supabase, parte 4: o diário do robô (as mudanças que os administradores pedem pelo chat).
+-- Prumo no Supabase, parte 4: o diário do robô (as mudanças que os administradores pedem pelo chat).
 -- Pedido do Ismael (28/12/2026): "os admins poder usar ele pra alterar as coisas dentro do proprio programa".
 --
 -- Roda DEPOIS das partes 1, 2 e 3. Pode rodar de novo sem estragar nada.
@@ -50,7 +50,7 @@ declare
   novo uuid;
 begin
   if not onsafe.e_admin() then
-    raise exception 'Só o administrador do OnSafe muda o programa pelo robô.' using errcode = '42501';
+    raise exception 'Só o administrador do Prumo muda o programa pelo robô.' using errcode = '42501';
   end if;
   -- uma montagem dura minutos: se passou de 2 horas sem resposta, ela morreu e não pode travar a fila
   update onsafe.mudancas m set etapa = 'recusada', texto = 'A publicação passou do tempo e foi cancelada.',
