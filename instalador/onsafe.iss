@@ -1,4 +1,4 @@
-; Instalador do OnSafe (Inno Setup 6) — NÃO pede administrador.
+; Instalador do Prumo (Inno Setup 6) — NÃO pede administrador.
 ;
 ; Instala em %LOCALAPPDATA%\Programs\OnSafe (pasta do próprio usuário), cria atalhos no Menu Iniciar e na
 ; Área de Trabalho e aparece em Configurações > Aplicativos.
@@ -10,7 +10,7 @@
 #ifndef Versao
   #define Versao "0.0.0"
 #endif
-#define Nome "OnSafe"
+#define Nome "Prumo"
 #define Exe "OnSafe.exe"
 
 [Setup]
@@ -26,7 +26,7 @@ DisableProgramGroupPage=yes
 DisableReadyPage=yes
 PrivilegesRequired=lowest
 OutputDir=..\dist
-OutputBaseFilename=OnSafe-Setup-{#Versao}
+OutputBaseFilename=Prumo-Setup-{#Versao}
 SetupIconFile=..\onsafe\recursos\icone.ico
 UninstallDisplayIcon={app}\{#Exe}
 UninstallDisplayName={#Nome}
@@ -47,6 +47,9 @@ Name: "atalho"; Description: "Criar atalho na Área de Trabalho"
 [InstallDelete]
 ; Atualização: remove as bibliotecas da versão anterior antes de copiar as novas.
 Type: filesandordirs; Name: "{app}\_internal"
+; Até a 0.3.4 o programa se chamava OnSafe: tira os atalhos com o nome antigo (os novos são criados em [Icons]).
+Type: files; Name: "{autoprograms}\OnSafe.lnk"
+Type: files; Name: "{autodesktop}\OnSafe.lnk"
 
 [Files]
 Source: "..\build\dist\OnSafe\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs

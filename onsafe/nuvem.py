@@ -1,7 +1,7 @@
 """
-Nuvem do OnSafe: contas (cadastro, login, LGPD) e o envio dos dados para o Supabase do OnSafe.
+Nuvem do Prumo: contas (cadastro, login, LGPD) e o envio dos dados para o Supabase do Prumo.
 
-O OnSafe tem um projeto Supabase SÓ DELE, separado do Portal do DP (pedido do Ismael, 23/12/2026:
+O Prumo tem um projeto Supabase SÓ DELE, separado do Portal do DP (pedido do Ismael, 23/12/2026:
 "queria que fosse separado", "são coisas distintas"). As tabelas estão em banco/supabase.sql e
 banco/supabase_02_conta.sql.
 
@@ -9,9 +9,9 @@ Como funciona:
   - Cadastro pela tela (pedido do Ismael, 24/12/2026: "registro como qualquer site pede, seguindo as
     regras lgpd"): nome, e-mail, função, senha forte e o aceite dos termos. A conta nasce esperando
     o administrador liberar (CadastroPendente). E-mail convidado pelo administrador já nasce liberado.
-  - Entrar: e-mail e senha da conta do OnSafe. A sessão fica guardada no Gerenciador de Credenciais
+  - Entrar: e-mail e senha da conta do Prumo. A sessão fica guardada no Gerenciador de Credenciais
     do Windows, nunca num arquivo.
-  - Quem pode: quem está liberado na equipe do OnSafe (tabela onsafe.equipe). Quem confere é o banco
+  - Quem pode: quem está liberado na equipe do Prumo (tabela onsafe.equipe). Quem confere é o banco
     (regras RLS); o programa só avisa antes, com uma frase clara.
   - Dados: sincronia.py manda TODAS as linhas do banco do computador para a nuvem e baixa o que
     mudou em outro computador (nuvem.sincronizar). montar_pacote()/enviar() continuam mandando o
@@ -44,13 +44,13 @@ import time
 from dataclasses import dataclass, field
 from datetime import date
 
-# Endereço e chave pública do projeto Supabase do OnSafe (organização "OnSafe", plano grátis,
+# Endereço e chave pública do projeto Supabase do Prumo (organização "OnSafe", plano grátis,
 # separado do portal). A chave "publishable" é pública de propósito: sozinha ela não lê nada,
 # porque o banco exige login de alguém da equipe (RLS). A chave secreta NUNCA vai no programa.
 # Nos testes dá para trocar pelas variáveis ONSAFE_SUPABASE_URL e ONSAFE_SUPABASE_ANON.
 URL = os.environ.get("ONSAFE_SUPABASE_URL", "https://ykeewosqqhqxkpdombpr.supabase.co")
 ANON = os.environ.get("ONSAFE_SUPABASE_ANON", "sb_publishable_0e40fIJuyma9Bbh0uFzCjg_3_vJbomW")
-ESQUEMA = "onsafe"  # a "pasta" do OnSafe dentro do banco
+ESQUEMA = "onsafe"  # a "pasta" do Prumo dentro do banco
 # Nome da sessão no cofre do Windows. Nos testes (endereço trocado), usa outro nome e não mexe na de verdade.
 ALVO_COFRE = "OnSafe:supabase" + (":teste" if "ONSAFE_SUPABASE_URL" in os.environ else "")
 TEMPO = 30  # segundos de espera por resposta
@@ -67,11 +67,11 @@ REGRAS_SENHA = ["8 caracteres ou mais", "uma letra MAIÚSCULA", "uma letra minú
 SIMBOLOS = "!@#$%^&*()_+-=[]{};'\\:\"|<>?,./`~"
 
 PENDENTE = "Conta criada. Falta o administrador liberar seu acesso."
-DESLIGADO = "Esta conta foi desligada do OnSafe. Fale com o administrador."
+DESLIGADO = "Esta conta foi desligada do Prumo. Fale com o administrador."
 SESSAO_EXPIROU = "A sessão expirou: entre de novo."
-SEM_ACESSO = "Esta conta não está na equipe do OnSafe. Peça ao administrador para incluir você."
-NUVEM_ANTIGA = ("A nuvem do OnSafe ainda não recebeu a atualização desta versão do programa. "
-                "Avise o administrador do OnSafe.")
+SEM_ACESSO = "Esta conta não está na equipe do Prumo. Peça ao administrador para incluir você."
+NUVEM_ANTIGA = ("A nuvem do Prumo ainda não recebeu a atualização desta versão do programa. "
+                "Avise o administrador do Prumo.")
 
 
 class ErroNuvem(Exception):
@@ -152,7 +152,7 @@ def _frase_erro(status: int, codigo: str, texto: str, caminho: str) -> str:
         "user_already_exists": ja_existe,
         "email_exists": ja_existe,
         "signup_disabled": ("O cadastro pela tela ainda não foi liberado na nuvem. "
-                            "Peça a sua conta ao administrador do OnSafe."),
+                            "Peça a sua conta ao administrador do Prumo."),
         "email_not_confirmed": "Falta confirmar o e-mail: abra o link que chegou na sua caixa de entrada.",
         "same_password": "A senha nova precisa ser diferente da atual.",
         "email_address_invalid": "Este e-mail não é aceito. Confira se digitou certo.",
@@ -173,10 +173,11 @@ def _frase_erro(status: int, codigo: str, texto: str, caminho: str) -> str:
     if status == 422 and "password" in baixo:
         return _frase_senha(REGRAS_SENHA[:5])
     # erros que as funções do banco levantam de propósito, já em português (supabase_02_conta.sql)
+    # (o banco ainda escreve o nome antigo do programa: "OnSafe " com espaço, para não mexer em "OnSafety")
     if codigo in ("P0001", "P0002", "22023"):
-        return texto
+        return texto.replace("OnSafe ", "Prumo ")
     if codigo == "42501" and "row-level" not in baixo and "permission denied" not in baixo:
-        return texto  # ex.: "Só o administrador do OnSafe libera contas."
+        return texto.replace("OnSafe ", "Prumo ")  # ex.: "Só o administrador do Prumo libera contas."
     if status == 401 or "jwt expired" in baixo:
         return SESSAO_EXPIROU
     if status == 403 or codigo == "42501":
@@ -193,7 +194,7 @@ def _salvar_cofre(email: str, renovar: str):
 
     win32cred.CredWrite({"Type": win32cred.CRED_TYPE_GENERIC, "TargetName": ALVO_COFRE, "UserName": email,
                          "CredentialBlob": renovar, "Persist": win32cred.CRED_PERSIST_LOCAL_MACHINE,
-                         "Comment": "OnSafe — sessão do programa"}, 0)
+                         "Comment": "Prumo — sessão do programa"}, 0)
 
 
 def _ler_cofre() -> tuple[str, str] | None:
@@ -235,7 +236,7 @@ class Sessao:
     _token: str
     _renovar: str
     _validade: float
-    nome: str = ""        # nome na equipe do OnSafe (para mostrar na tela)
+    nome: str = ""        # nome na equipe do Prumo (para mostrar na tela)
     papel: str = field(default="membro")  # "admin" ou "membro"
     funcao: str = ""      # "Técnico(a) de segurança", ... (escolhida no cadastro)
     situacao: str = "ativo"               # "ativo", "pendente" ou "desligado"
@@ -276,7 +277,7 @@ class Sessao:
     def meus_dados(self) -> dict:
         """Tudo o que a nuvem guarda sobre a pessoa (para o botão "Baixar os meus dados")."""
         dados = self._rpc("meus_dados") or {}
-        dados["neste_computador"] = ("A sessão do OnSafe e o login da OnSafety ficam no Gerenciador de "
+        dados["neste_computador"] = ("A sessão do Prumo e o login da OnSafety ficam no Gerenciador de "
                                      "Credenciais do Windows deste computador. O banco do programa "
                                      "(%LOCALAPPDATA%\\OnSafe\\onsafe.db) tem a cópia dos dados das obras.")
         return dados
@@ -409,7 +410,7 @@ def _abrir(email: str, resposta: dict) -> Sessao:
     s = Sessao(email, resposta["access_token"], resposta["refresh_token"],
                time.time() + int(resposta.get("expires_in", 3600)))
     # eu() devolve nome, papel, função, situação e a versão aceita dos termos.
-    # Vazio = a conta existe no login, mas não tem linha na equipe do OnSafe.
+    # Vazio = a conta existe no login, mas não tem linha na equipe do Prumo.
     eu = _pedir("POST", "/rest/v1/rpc/eu", s.token(), json={})
     if not eu:
         _apagar_cofre()
@@ -431,10 +432,10 @@ def _abrir(email: str, resposta: dict) -> Sessao:
 
 
 def entrar(email: str, senha: str) -> Sessao:
-    """E-mail + senha da conta do OnSafe. Guarda a sessão neste computador para a próxima vez."""
+    """E-mail + senha da conta do Prumo. Guarda a sessão neste computador para a próxima vez."""
     email = email.strip().lower()
     if "@" not in email:
-        raise ErroNuvem("Digite o e-mail da sua conta do OnSafe.")
+        raise ErroNuvem("Digite o e-mail da sua conta do Prumo.")
     if not senha:
         raise ErroNuvem("Digite a senha.")
     r = _pedir("POST", "/auth/v1/token?grant_type=password", esquema=None, json={"email": email, "password": senha})
@@ -489,7 +490,7 @@ def cadastrar(nome: str, email: str, senha: str, versao_termos: str = VERSAO_TER
 def esqueci_senha(email: str):
     """Sem um servidor de e-mail próprio, o Supabase grátis só manda e-mail para a própria equipe
     do projeto. Por isso, quem troca a senha esquecida é o administrador (senha provisória)."""
-    raise ErroNuvem("Peça ao administrador do OnSafe para trocar a sua senha. Ele gera uma senha "
+    raise ErroNuvem("Peça ao administrador do Prumo para trocar a sua senha. Ele gera uma senha "
                     "provisória, e você troca por uma sua ao entrar.")
 
 

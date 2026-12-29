@@ -250,7 +250,7 @@ def gh(*args, checar=True):
 robo_ci.gh = gh
 p = robo_ci.RAIZ / 'instalador-pronto'
 p.mkdir()
-(p / os.environ.get('ROBO_ARQ', 'OnSafe-Setup-0.3.1.exe')).write_bytes(b'MZ instalador')
+(p / os.environ.get('ROBO_ARQ', 'Prumo-Setup-0.3.1.exe')).write_bytes(b'MZ instalador')
 try:
     robo_ci.publicar_versao()
 except robo_ci.Recusa as e:

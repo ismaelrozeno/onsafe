@@ -1,4 +1,4 @@
--- OnSafe no Supabase, parte 3: duas travas para a página Usuários (só administradores).
+-- Prumo no Supabase, parte 3: duas travas para a página Usuários (só administradores).
 -- Pedido do Ismael (28/12/2026): "preciso de uma pagina de usuarios para os admins, pra os admins
 -- poder aprovar os cadastros, mudar acesso".
 --
@@ -9,7 +9,7 @@
 -- As funções que a página usa (cadastros, aprovar, desligar, redefinir_senha) já existem na parte 2.
 
 -- ── 1. a equipe só muda pelas funções ──
--- As funções conferem se quem pede é administrador e não deixam o OnSafe ficar sem nenhum. Mas a
+-- As funções conferem se quem pede é administrador e não deixam o Prumo ficar sem nenhum. Mas a
 -- tabela também aceitava gravação direta de um administrador, por fora do programa, sem essa
 -- conferência. Tirando a permissão, sobra só o caminho seguro. Ler continua igual, e as funções
 -- continuam gravando, porque rodam com o dono do banco ("security definer").
@@ -22,7 +22,7 @@ create or replace function onsafe.desligar(usuario uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   if not onsafe.e_admin() then
-    raise exception 'Só o administrador do OnSafe desliga contas.' using errcode = '42501';
+    raise exception 'Só o administrador do Prumo desliga contas.' using errcode = '42501';
   end if;
   if onsafe.ultimo_admin(desligar.usuario) then
     raise exception 'Este é o único administrador: libere outro antes.' using errcode = 'P0001';

@@ -126,7 +126,7 @@ class JanelaNovaVersao(ctk.CTkToplevel):
         selo_versao(topo, nov).pack(side="left", padx=(0, 18))
         txt = ctk.CTkFrame(topo, fg_color="transparent")
         txt.pack(side="left", fill="x", expand=True)
-        T.rotulo(txt, f"OnSafe {nov.versao}", T.TINTA, 20, "semi").pack(anchor="w")
+        T.rotulo(txt, f"Prumo {nov.versao}", T.TINTA, 20, "semi").pack(anchor="w")
         T.rotulo(txt, f"Você está usando a {VERSAO}. O programa fecha, instala e abre de novo sozinho, em menos "
                       "de 1 minuto. Não pede administrador e não apaga nenhum dado.", T.FRACO, 12.5,
                  wraplength=380, justify="left").pack(anchor="w")
@@ -207,7 +207,7 @@ class PaginaAtualizacoes(Pagina):
         como.pack(fill="x")
         c = ctk.CTkFrame(como, fg_color="transparent")
         c.pack(fill="x", padx=20, pady=(8, 10))
-        passos = (("Procura sozinho ao abrir", "Toda vez que você abre o OnSafe, ele confere se saiu versão nova, "
+        passos = (("Procura sozinho ao abrir", "Toda vez que você abre o Prumo, ele confere se saiu versão nova, "
                                                "e de novo a cada 4 horas."),
                   ("Avisa no menu", "Aparece um número amarelo em Atualizações. Nada é instalado sem você mandar."),
                   ("Você escolhe a hora", "Clique em Instalar agora quando for melhor. Não precisa de administrador."))
@@ -328,7 +328,7 @@ class PaginaAtualizacoes(Pagina):
         historico = versoes_do_changelog(ler_changelog())
         if nov is not None and nov.mais_nova:
             selo_versao(topo, nov).grid(row=0, column=0, padx=(0, 22))
-            titulo = "Tem uma versão nova do OnSafe"
+            titulo = "Tem uma versão nova do Prumo"
             texto = ("O programa fecha, instala e abre de novo sozinho, em menos de 1 minuto.\nAs notas, as "
                      "marcações à mão e as configurações ficam guardadas.")
         else:
@@ -340,7 +340,7 @@ class PaginaAtualizacoes(Pagina):
             elif self._ocupado and not self._baixando:
                 titulo, texto = "Procurando versão nova…", "Leva só alguns segundos."
             elif self.quando is None:
-                titulo = "Você está com o OnSafe " + VERSAO
+                titulo = "Você está com o Prumo " + VERSAO
                 texto = "Clique em Procurar agora para conferir se saiu versão nova."
             elif nov is None:
                 titulo = "Nenhuma versão publicada ainda"
@@ -391,7 +391,7 @@ class PaginaAtualizacoes(Pagina):
             w.destroy()
         antigas = [h for h in historico if A.comparar(h["versao"]) <= A.comparar(VERSAO)][:4]
         if not antigas:
-            T.rotulo(self.lista_ant, f"Esta é a primeira versão do OnSafe ({VERSAO}).", T.FRACO, 12.5
+            T.rotulo(self.lista_ant, f"Esta é a primeira versão do Prumo ({VERSAO}).", T.FRACO, 12.5
                      ).pack(anchor="w")
         for h in antigas:
             ln = ctk.CTkFrame(self.lista_ant, fg_color="transparent")

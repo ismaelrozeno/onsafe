@@ -28,7 +28,7 @@ class Memoria(unittest.TestCase):
         self.projeto = R.recurso("robo-instrucoes.md").read_text(encoding="utf-8")
 
     def test_recorte_em_bytes(self):
-        # Registros do próprio OnSafe, com acentos e caracteres de quatro bytes.
+        # Registros do próprio Prumo, com acentos e caracteres de quatro bytes.
         regras = "Atenção à obra 🦺\n" * 80
         R._copiar_instrucoes(regras)
         for i in range(30):

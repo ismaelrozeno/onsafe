@@ -1,4 +1,7 @@
-# OnSafe (nome provisório)
+# Prumo (nome provisório)
+
+Até a versão 0.3.4 o programa se chamava OnSafe. O nome antigo continua na pasta do código, na pasta de dados e no
+banco, para ninguém perder dados nem o login ao atualizar.
 
 Programa da Segurança do Trabalho (Regional DF) que lê a OnSafety sozinho e monta o calendário de demandas
 e o ranking dos técnicos. Mesmo molde do Gestão DP: Python no Windows, sem pedir administrador.
@@ -42,10 +45,10 @@ O Playwright usa o Edge que já vem no Windows; não precisa baixar navegador.
 
 ## IA do SESMT: a parte da nuvem
 
-O administrador pede a mudança dentro do OnSafe; o ChatGPT ou o Claude altera uma cópia do código no computador dele.
+O administrador pede a mudança dentro do Prumo; o ChatGPT ou o Claude altera uma cópia do código no computador dele.
 Ao enviar, o caminho é este:
 
-1. `onsafe/robo_nuvem.py` manda os arquivos com o login do OnSafe. O programa não tem chave de nada.
+1. `onsafe/robo_nuvem.py` manda os arquivos com o login do Prumo. O programa não tem chave de nada.
 2. A função `robo` do Supabase (`banco/funcoes/robo/index.ts`) confere se a conta é de administrador e se a mudança só
    mexe no permitido. Ela guarda o pedido em `onsafe.mudancas` (`banco/supabase_04_robo.sql`).
 3. O GitHub confere, testa, abre todas as telas, monta o instalador e publica
@@ -54,15 +57,15 @@ Ao enviar, o caminho é este:
 
 ### Ligar pela primeira vez (só com a aprovação do Ismael)
 
-1. Criar o repositório **privado** `ismaelrozeno/onsafe` e mandar este código para a `main`. Ela tem que estar na mesma
+1. Criar o repositório `ismaelrozeno/prumo` e mandar este código para a `main`. Ela tem que estar na mesma
    versão que está publicada.
 2. Rodar `banco/supabase_04_robo.sql` e depois `banco/supabase_05_instrucoes_robo.sql` no SQL Editor do Supabase.
-3. Criar no GitHub uma chave "fine-grained" só para `onsafe` e `onsafe-atualizacoes`, com **Contents** e **Actions** em
+3. Criar no GitHub uma chave "fine-grained" só para `prumo` e `prumo-atualizacoes`, com **Contents** e **Actions** em
    "Read and write".
 4. Guardar essa chave em dois lugares: no Supabase (Edge Functions › Secrets) como `GITHUB_ROBO_TOKEN` e no GitHub
-   (repositório `onsafe` › Settings › Secrets and variables › Actions) como `ONSAFE_PUBLICAR`.
+   (repositório `prumo` › Settings › Secrets and variables › Actions) como `ONSAFE_PUBLICAR`.
 5. No Supabase, criar a função `robo` com o conteúdo de `banco/funcoes/robo/index.ts`.
-6. Publicar uma versão do OnSafe que já tenha a IA do SESMT.
+6. Publicar uma versão do Prumo que já tenha a IA do SESMT.
 
 ### Como a IA do SESMT e o time ficam sabendo das coisas
 
@@ -72,7 +75,7 @@ Ao enviar, o caminho é este:
 | Instruções dos administradores → IA | Supabase, `onsafe.robo_instrucoes` | No pedido seguinte, em todos os computadores |
 | Mudanças da IA → time | `onsafe/recursos/robo-historico.md` e `CHANGELOG.md`, na `main` | Assim que ela publica |
 
-Quem for mexer no OnSafe puxa a `main` e lê o histórico antes de começar. Nunca escrever senha, chave ou dado de pessoa
+Quem for mexer no Prumo puxa a `main` e lê o histórico antes de começar. Nunca escrever senha, chave ou dado de pessoa
 nas instruções: elas vão para a OpenAI ou a Anthropic.
 
 ### Regras depois de ligado

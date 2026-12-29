@@ -1,5 +1,5 @@
 """
-Lê o Excel do "Relatório de auditoria" da OnSafety e tira dele o que o OnSafe precisa:
+Lê o Excel do "Relatório de auditoria" da OnSafety e tira dele o que o Prumo precisa:
 quem fez, quando, em qual obra e QUAIS setores (listas de verificação) foram inspecionados.
 
 Como o arquivo é: a OnSafety entrega um .zip com nome .xlsx. Dentro vêm várias planilhas

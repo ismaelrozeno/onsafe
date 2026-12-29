@@ -1,10 +1,10 @@
-// Função da nuvem "robo" (Supabase Edge Function): a ponte entre o robô do OnSafe e o GitHub.
+// Função da nuvem "robo" (Supabase Edge Function): a ponte entre o robô do Prumo e o GitHub.
 //
 // Por que existe: o programa instalado não pode ter chave do GitHub nem de administrador do banco. A pessoa
-// entra só com a conta dela do OnSafe; esta função confere se ela é administradora e usa a chave, que fica
+// entra só com a conta dela do Prumo; esta função confere se ela é administradora e usa a chave, que fica
 // guardada aqui na nuvem e nunca vai para o computador de ninguém.
 //
-// Pedidos (sempre POST, com o login do OnSafe):
+// Pedidos (sempre POST, com o login do Prumo):
 //   {acao:"codigo"}                                     -> o código que está no ar (.zip) + x-onsafe-commit
 //   {acao:"enviar", base, pedido, resumo, arquivos}     -> {id}   arquivos: [{caminho, conteudo (base64) | null}]
 //   {acao:"situacao", id}                               -> {etapa, versao, texto, detalhe}
@@ -12,7 +12,7 @@
 // Erro: {erro:"frase pronta para a tela"}.
 //
 // Segredo que precisa existir em Edge Functions > Secrets: GITHUB_ROBO_TOKEN (chave do GitHub limitada aos
-// repositórios do OnSafe). O resto o Supabase já preenche.
+// repositórios do Prumo). O resto o Supabase já preenche.
 
 const API = "https://api.github.com";
 const FLUXO = "publicar-robo.yml"; // .github/workflows
@@ -58,14 +58,14 @@ export async function atender(req: Request, amb: Ambiente, buscar: Buscar = fetc
   try {
     if (req.method !== "POST") throw new Recusa("Pedido inválido.", 405);
     const nuvem = new Nuvem(req, amb, buscar);
-    if (!(await nuvem.administrador())) throw new Recusa("Só o administrador do OnSafe muda o programa pela IA do SESMT.", 403);
+    if (!(await nuvem.administrador())) throw new Recusa("Só o administrador do Prumo muda o programa pela IA do SESMT.", 403);
     const p = await req.json().catch(() => ({}));
     const git = new Git(amb, buscar);
     if (p.acao === "codigo") return await codigo(git);
     if (p.acao === "enviar") return responder({ id: await enviar(git, nuvem, p) });
     if (p.acao === "situacao") return responder(await situacao(git, nuvem, String(p.id)));
     if (p.acao === "desfazer") return responder({ id: await desfazer(git, nuvem, String(p.id)) });
-    throw new Recusa("Pedido desconhecido. Atualize o OnSafe.");
+    throw new Recusa("Pedido desconhecido. Atualize o Prumo.");
   } catch (e) {
     if (e instanceof Recusa) return responder({ erro: e.message }, e.status);
     console.error(e); // fica só no registro da nuvem; a tela não recebe detalhe técnico
@@ -73,7 +73,7 @@ export async function atender(req: Request, amb: Ambiente, buscar: Buscar = fetc
   }
 }
 
-// ── o banco do OnSafe ──
+// ── o banco do Prumo ──
 
 class Nuvem {
   url: string; buscar: Buscar; pessoa: Record<string, string>; servico: Record<string, string>;
@@ -130,18 +130,18 @@ class Git {
   buscar: Buscar; token: string; repo: string; publico: string;
 
   constructor(amb: Ambiente, buscar: Buscar) {
-    if (!amb.GITHUB_ROBO_TOKEN) throw new Recusa("A IA do SESMT ainda não está ligada na nuvem do OnSafe.", 503);
+    if (!amb.GITHUB_ROBO_TOKEN) throw new Recusa("A IA do SESMT ainda não está ligada na nuvem do Prumo.", 503);
     this.buscar = buscar;
     this.token = amb.GITHUB_ROBO_TOKEN;
-    this.repo = amb.ROBO_REPO_CODIGO ?? "ismaelrozeno/onsafe";
-    this.publico = amb.ROBO_REPO_ATUALIZACOES ?? "ismaelrozeno/onsafe-atualizacoes";
+    this.repo = amb.ROBO_REPO_CODIGO ?? "ismaelrozeno/prumo";
+    this.publico = amb.ROBO_REPO_ATUALIZACOES ?? "ismaelrozeno/prumo-atualizacoes";
   }
 
   cru(metodo: string, caminho: string, corpo?: unknown, aceita = "application/vnd.github+json") {
     return this.buscar(`${API}/repos/${this.repo}${caminho}`, {
       method: metodo,
       headers: {
-        Authorization: `Bearer ${this.token}`, Accept: aceita, "User-Agent": "OnSafe-robo",
+        Authorization: `Bearer ${this.token}`, Accept: aceita, "User-Agent": "Prumo-robo",
         "X-GitHub-Api-Version": "2026-03-10", "content-type": "application/json",
       },
       body: corpo === undefined ? undefined : JSON.stringify(corpo),
@@ -168,7 +168,7 @@ class Git {
     const publicada = (await r.json()).versao;
     if (publicada !== versao) {
       throw new Recusa(`O código guardado na nuvem é da versão ${versao}, mas a publicada é a ${publicada}. ` +
-        "Avise a equipe que faz o OnSafe antes de usar a IA do SESMT.", 409);
+        "Avise a equipe que faz o Prumo antes de usar a IA do SESMT.", 409);
     }
     return { commit, versao };
   }

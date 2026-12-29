@@ -7,7 +7,7 @@ Passo a passo:
      relatório das visitas da semana escolhida e do mês dela, até hoje. Relatório já baixado antes
      não é baixado de novo (o arquivo fica em %LOCALAPPDATA%\\OnSafe\\coletas);
   3. grava as visitas no banco, recalcula as notas e devolve o painel (banco.exportar_painel);
-  4. se a pessoa entrou na nuvem (sessao), manda tudo para o Supabase do OnSafe.
+  4. se a pessoa entrou na nuvem (sessao), manda tudo para o Supabase do Prumo.
      Se a nuvem falhar, a coleta NÃO se perde: o painel volta com a frase em painel["aviso_nuvem"].
 
 Roda numa thread separada da tela: por isso aqui não tem nada de tkinter. A tela fica sabendo do
@@ -85,7 +85,7 @@ def _frase_navegador(erro: str) -> str:
     if "timeout" in texto:
         return "A OnSafety demorou demais para responder. Confira a internet e tente de novo."
     if "executable" in texto or "msedge" in texto:
-        return "Não consegui abrir o Microsoft Edge, que o OnSafe usa para ler a OnSafety."
+        return "Não consegui abrir o Microsoft Edge, que o Prumo usa para ler a OnSafety."
     return "A OnSafety não respondeu como esperado. Tente de novo em alguns minutos."
 
 

@@ -1,5 +1,5 @@
 """
-A porta de entrada do OnSafe: Entrar, Criar conta, Termos e privacidade e os direitos da LGPD (Minha conta).
+A porta de entrada do Prumo: Entrar, Criar conta, Termos e privacidade e os direitos da LGPD (Minha conta).
 
 Desenho da Kara (guia-de-estilo-J.md, seção 11.3 a 11.6). A conta é obrigatória (pedido do Ismael, 24/12/2026:
 "todo e qualquer dado, sempre salvar no banco de dados do supabase"), então a TelaConta cobre a janela inteira
@@ -27,7 +27,7 @@ from onsafe import VERSAO
 from onsafe import tema as T
 from onsafe.comum import recurso, registrar_erro, salvar_config
 
-NOME_APP = "OnSafe"
+NOME_APP = "Prumo"
 FUNCOES = ["Técnico(a) de segurança", "Engenheiro(a) de segurança", "Coordenador(a) de SSMA",
            "Estagiário(a) de segurança", "Gestor(a) de obra", "Outra função"]
 ESCOLHA = "Escolha a sua função"
@@ -263,7 +263,7 @@ class TelaConta(ctk.CTkFrame):
             ctk.CTkLabel(quadro, image=img, text="").pack(expand=True)
         except Exception:  # noqa: BLE001
             pass
-        T.rotulo(c, "OnSafe", "white", 40, "bold").pack(anchor="w", pady=(18, 0))
+        T.rotulo(c, "Prumo", "white", 40, "bold").pack(anchor="w", pady=(18, 0))
         T.rotulo(c, "Rotina de segurança do trabalho", "white", 16, "semi").pack(anchor="w")
         T.rotulo(c, "Direcional · Regional DF", "#d9f2e3", 13).pack(anchor="w", pady=(2, 26))
         for i, t in enumerate(passos or [], 1):
@@ -322,7 +322,7 @@ class TelaConta(ctk.CTkFrame):
             # sem internet, mas já entrou neste computador: deixa usar; vai para a nuvem quando voltar
             self.ao_entrar(None, sem_internet=True)
         elif isinstance(e, nuvem.ErroNuvem):
-            self.entrar("Sem internet. O OnSafe precisa da internet para entrar." if _sem_internet(e) else str(e))
+            self.entrar("Sem internet. O Prumo precisa da internet para entrar." if _sem_internet(e) else str(e))
         else:
             registrar_erro(e, "conferir a conta")
             self.entrar("Não consegui conferir a sua conta. Entre de novo.")
@@ -348,7 +348,7 @@ class TelaConta(ctk.CTkFrame):
         caixa = ctk.CTkFrame(corpo, fg_color="transparent", width=520)
         caixa.pack(anchor="n", pady=(30, 0))
         T.rotulo(caixa, "Entrar", T.TINTA, 30, "semi").pack(anchor="w")
-        T.rotulo(caixa, "Use o e-mail e a senha da sua conta do OnSafe.", T.FRACO, 12.5).pack(anchor="w",
+        T.rotulo(caixa, "Use o e-mail e a senha da sua conta do Prumo.", T.FRACO, 12.5).pack(anchor="w",
                                                                                               pady=(0, 18))
         T.rotulo(caixa, "E-mail", T.TINTA, 13, "semi").pack(anchor="w")
         self.e_email = campo(caixa, width=520, placeholder_text="seu.nome@direcional.com.br")
@@ -389,13 +389,13 @@ class TelaConta(ctk.CTkFrame):
         link(pe, "Política de privacidade", lambda: abrir_termos(self.app, "privacidade"), 12).pack(side="left")
 
         placa_lista(dir_, "Por que precisa entrar", T.OBRIG, [
-            "Tudo o que você marca no OnSafe é salvo na nuvem do OnSafe, com o seu nome.",
+            "Tudo o que você marca no Prumo é salvo na nuvem do Prumo, com o seu nome.",
             "Se o computador der problema, nada se perde: é só entrar em outro.",
             "O administrador vê quem marcou o quê, e libera o acesso de cada pessoa.",
         ]).pack(fill="x")
         placa_lista(dir_, "Esqueceu a senha?", T.OBRIG, [
-            "Clique em \"Esqueci a senha\" ou peça ao administrador do OnSafe para trocar.",
-            f"Por segurança, depois de {TENTATIVAS} tentativas erradas o OnSafe espera {ESPERA_MIN} minutos.",
+            "Clique em \"Esqueci a senha\" ou peça ao administrador do Prumo para trocar.",
+            f"Por segurança, depois de {TENTATIVAS} tentativas erradas o Prumo espera {ESPERA_MIN} minutos.",
         ]).pack(fill="x", pady=(14, 0))
 
         self.e_email.bind("<Return>", lambda e: self.e_senha.focus_set())
@@ -404,8 +404,8 @@ class TelaConta(ctk.CTkFrame):
         self.after(150, lambda: _focar(self.e_senha if email_antes else self.e_email))
         if self.app.escondido() and not getattr(self.app, "_avisou_entrar", False):
             self.app._avisou_entrar = True
-            self.app._avisar("aviso_leitura", "Entre na sua conta do OnSafe",
-                             "Clique aqui para abrir. Sem entrar, o OnSafe não busca a OnSafety.")
+            self.app._avisar("aviso_leitura", "Entre na sua conta do Prumo",
+                             "Clique aqui para abrir. Sem entrar, o Prumo não busca a OnSafety.")
 
     def _bloqueado_ate(self) -> datetime | None:
         b = self.app.cfg.get("login_bloqueio")
@@ -435,7 +435,7 @@ class TelaConta(ctk.CTkFrame):
             return
         email, senha = self.e_email.get().strip(), self.e_senha.get()
         if "@" not in email:
-            self._erro("Digite o e-mail da sua conta do OnSafe.")
+            self._erro("Digite o e-mail da sua conta do Prumo.")
             return
         if not senha:
             self._erro("Digite a senha.")
@@ -473,7 +473,7 @@ class TelaConta(ctk.CTkFrame):
                 self._erro("Não consegui falar com a nuvem. Confira a internet e tente de novo.")
                 return
             if _sem_internet(e):
-                self._erro("Sem internet. O OnSafe precisa da internet para entrar.")
+                self._erro("Sem internet. O Prumo precisa da internet para entrar.")
                 return
             if "não conferem" in str(e):
                 n = int(cfg.get("login_erros", 0)) + 1
@@ -502,7 +502,7 @@ class TelaConta(ctk.CTkFrame):
         email = self.e_email.get().strip()
         f = getattr(_nuvem(), "esqueci_senha", None)
         if f is None or "@" not in email:
-            messagebox.showinfo(NOME_APP, "Peça ao administrador do OnSafe para trocar a sua senha." if f is None
+            messagebox.showinfo(NOME_APP, "Peça ao administrador do Prumo para trocar a sua senha." if f is None
                                 else "Digite o seu e-mail no campo de cima e clique em \"Esqueci a senha\" de novo.",
                                 parent=self)
             return
@@ -511,7 +511,7 @@ class TelaConta(ctk.CTkFrame):
             messagebox.showinfo(NOME_APP, "Pronto. Siga as instruções que chegam no seu e-mail.", parent=self)
         except Exception as e:  # noqa: BLE001
             messagebox.showinfo(NOME_APP, str(e) if isinstance(e, _nuvem().ErroNuvem) else
-                                "Peça ao administrador do OnSafe para trocar a sua senha.", parent=self)
+                                "Peça ao administrador do Prumo para trocar a sua senha.", parent=self)
 
     def _depois_de_entrar(self, sessao):
         if getattr(sessao, "precisa_aceitar", False):
@@ -527,7 +527,7 @@ class TelaConta(ctk.CTkFrame):
     # ── Criar conta ──
     def criar(self):
         corpo, dir_ = self._colunas(["Crie a conta com o seu e-mail de trabalho",
-                                     "O administrador do OnSafe libera o seu acesso",
+                                     "O administrador do Prumo libera o seu acesso",
                                      "Entre com o e-mail e a senha"], False)
         T.rotulo(corpo, "Criar conta", T.TINTA, 30, "semi").pack(anchor="w")
         T.rotulo(corpo, "Todos os campos são obrigatórios.", T.FRACO, 12.5).pack(anchor="w", pady=(0, 14))
@@ -614,13 +614,13 @@ class TelaConta(ctk.CTkFrame):
 
         placa_passos(dir_, "O que acontece depois", T.OBRIG, [
             ("Pedido enviado", "A conta fica guardada, esperando a liberação."),
-            ("Aguardando liberação", "O administrador do OnSafe vê o pedido e libera o seu acesso."),
+            ("Aguardando liberação", "O administrador do Prumo vê o pedido e libera o seu acesso."),
             ("Pronto para usar", "Volte aqui e entre com o seu e-mail e a senha."),
         ]).pack(fill="x")
         placa_lista(dir_, "Seus dados · LGPD", T.SEG, [
             "Pedimos só nome, e-mail e função. Nada de CPF, telefone ou foto.",
             "A senha é guardada embaralhada. Nem o administrador consegue ver.",
-            "Os dados ficam na nuvem do OnSafe, protegidos pela sua conta.",
+            "Os dados ficam na nuvem do Prumo, protegidos pela sua conta.",
             "Você pode baixar, corrigir ou pedir para apagar seus dados em Configurações › Minha conta.",
         ]).pack(fill="x", pady=(14, 0))
 
@@ -681,7 +681,7 @@ class TelaConta(ctk.CTkFrame):
         f = getattr(nuvem, "cadastrar", None)
         if f is None:
             self.lb_erro.configure(text="O cadastro pela tela ainda está sendo ligado na nuvem. Por enquanto, "
-                                        "peça a sua conta ao administrador do OnSafe.")
+                                        "peça a sua conta ao administrador do Prumo.")
             return
         nome = " ".join(self.c_nome.get().split())
         email, senha = self.c_email.get().strip().lower(), self.cx_s1.entrada.get()
@@ -724,7 +724,7 @@ class TelaConta(ctk.CTkFrame):
                 return
             self._validar()
             if isinstance(e, nuvem.ErroNuvem):
-                self.lb_erro.configure(text="Sem internet. O OnSafe precisa da internet para criar a conta."
+                self.lb_erro.configure(text="Sem internet. O Prumo precisa da internet para criar a conta."
                                        if _sem_internet(e) else str(e))
             else:
                 registrar_erro(e, "criar conta")
@@ -735,7 +735,7 @@ class TelaConta(ctk.CTkFrame):
     # ── Esperando o administrador liberar ──
     def pendente(self, texto: str):
         corpo, dir_ = self._colunas(["Crie a conta com o seu e-mail de trabalho",
-                                     "O administrador do OnSafe libera o seu acesso",
+                                     "O administrador do Prumo libera o seu acesso",
                                      "Entre com o e-mail e a senha"], False)
         p = T.Placa(corpo, "Pedido enviado", T.SEG)
         p.pack(fill="x", pady=(60, 0))
@@ -783,7 +783,7 @@ class TelaConta(ctk.CTkFrame):
         self._esperar(trabalho, depois)
 
     def _recusar(self):
-        if messagebox.askyesno(NOME_APP, "Sem aceitar os termos, não dá para usar o OnSafe.\nSair da conta neste "
+        if messagebox.askyesno(NOME_APP, "Sem aceitar os termos, não dá para usar o Prumo.\nSair da conta neste "
                                          "computador?", parent=self):
             threading.Thread(target=_nuvem().sair, daemon=True).start()
             self.entrar()
@@ -808,7 +808,7 @@ def texto_documento(tipo: str) -> str:
         return recurso(f"{tipo}.md").read_text(encoding="utf-8")
     except OSError:
         return (f"# {DOCUMENTOS[tipo]}\n\nO texto ainda está sendo escrito pela equipe e chega com a próxima "
-                "versão do OnSafe.")
+                "versão do Prumo.")
 
 
 def secoes(md: str) -> list[tuple[str, list[str]]]:
@@ -873,7 +873,7 @@ class TelaTermos(ctk.CTkFrame):
             pe = T.Placa(self, height=64)
             pe.grid(row=2, column=0, columnspan=3, sticky="ew", pady=(14, 0))
             pe.pack_propagate(False)
-            self.lb_pe = T.rotulo(pe, aviso or ("Leia os dois textos. Para usar o OnSafe, é preciso aceitar."
+            self.lb_pe = T.rotulo(pe, aviso or ("Leia os dois textos. Para usar o Prumo, é preciso aceitar."
                                                 if aceitar else ""), T.TINTA if aceitar else T.FRACO, 13)
             self.lb_pe.pack(side="left", padx=26)
             if aceitar:
@@ -944,7 +944,7 @@ class TelaTermos(ctk.CTkFrame):
             w.destroy()
         placa_lista(self.lado, "Resumo em 30 segundos", T.OBRIG, resumo or [
             "Leia o texto ao lado com calma.",
-            "Dúvidas: fale com o administrador do OnSafe.",
+            "Dúvidas: fale com o administrador do Prumo.",
         ], largura=240).pack(fill="x")
         if self.sessao is None:
             return
@@ -988,7 +988,7 @@ def abrir_termos(app, aba="termos"):
 
 def _sem_funcao(parent, o_que: str):
     messagebox.showinfo(NOME_APP, f"{o_que} ainda está sendo ligado na nuvem. Por enquanto, peça ao "
-                                  "administrador do OnSafe. O prazo de resposta é de até 15 dias.", parent=parent)
+                                  "administrador do Prumo. O prazo de resposta é de até 15 dias.", parent=parent)
 
 
 def baixar_dados(app, parent):
@@ -1005,8 +1005,8 @@ def baixar_dados(app, parent):
         messagebox.showwarning(NOME_APP, str(e) if isinstance(e, _nuvem().ErroNuvem) else
                                "Não consegui buscar os seus dados. Confira a internet e tente de novo.", parent=parent)
         return
-    caminho = filedialog.asksaveasfilename(parent=parent, title="Salvar meus dados do OnSafe",
-                                           defaultextension=".json", initialfile="meus-dados-onsafe.json",
+    caminho = filedialog.asksaveasfilename(parent=parent, title="Salvar meus dados do Prumo",
+                                           defaultextension=".json", initialfile="meus-dados-prumo.json",
                                            filetypes=[("Arquivo de dados", "*.json")])
     if not caminho:
         return
@@ -1089,7 +1089,7 @@ def pedir_apagar(app, parent):
         return
     d = _DialogoConta(app, "Pedir para apagar minha conta", T.PROIB)
     T.rotulo(d.c, "A sua conta e os seus dados pessoais (nome, e-mail e função) vão ser apagados, como manda a "
-                  "LGPD. Depois disso, você sai do OnSafe neste computador.\n\nPrazo de resposta: até 15 dias.",
+                  "LGPD. Depois disso, você sai do Prumo neste computador.\n\nPrazo de resposta: até 15 dias.",
              T.TINTA, 12.5, wraplength=360, justify="left").pack(anchor="w")
     T.rotulo(d.c, "Para confirmar, digite a sua senha", T.TINTA, 13, "semi").pack(anchor="w", pady=(14, 2))
     cx = caixa_senha(d.c, width=280)
@@ -1112,7 +1112,7 @@ def pedir_apagar(app, parent):
             return
         d.destroy()
         messagebox.showinfo(NOME_APP, r if isinstance(r, str) and r else
-                            "Pedido enviado. Você vai sair do OnSafe neste computador.", parent=app)
+                            "Pedido enviado. Você vai sair do Prumo neste computador.", parent=app)
         app.sair_da_conta()
 
     cx.entrada.bind("<Return>", lambda e: apagar())

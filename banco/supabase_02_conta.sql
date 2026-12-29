@@ -1,4 +1,4 @@
--- OnSafe no Supabase, parte 2: cadastro pela tela, aceite dos termos (LGPD) e TODOS os dados na nuvem.
+-- Prumo no Supabase, parte 2: cadastro pela tela, aceite dos termos (LGPD) e TODOS os dados na nuvem.
 -- Pedido do Ismael (24/12/2026): "todo e qualquer dado, sempre salvar no banco de dados do supabase,
 -- então coloca a tela de registro e login obrigatorio ... seguindo as regras lgpd".
 --
@@ -163,7 +163,7 @@ begin
   where e.usuario = auth.uid();
 end $$;
 
--- tudo o que o OnSafe guarda sobre a pessoa (direito de acesso e portabilidade, LGPD art. 18, II e V)
+-- tudo o que o Prumo guarda sobre a pessoa (direito de acesso e portabilidade, LGPD art. 18, II e V)
 create or replace function onsafe.meus_dados() returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
@@ -220,7 +220,7 @@ create or replace function onsafe.cadastros() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if not onsafe.e_admin() then
-    raise exception 'Só o administrador do OnSafe vê os cadastros.' using errcode = '42501';
+    raise exception 'Só o administrador do Prumo vê os cadastros.' using errcode = '42501';
   end if;
   return coalesce((
     select jsonb_agg(jsonb_build_object(
@@ -236,7 +236,7 @@ create or replace function onsafe.aprovar(usuario uuid, papel text default 'memb
 language plpgsql security definer set search_path = '' as $$
 begin
   if not onsafe.e_admin() then
-    raise exception 'Só o administrador do OnSafe libera contas.' using errcode = '42501';
+    raise exception 'Só o administrador do Prumo libera contas.' using errcode = '42501';
   end if;
   if aprovar.papel not in ('admin', 'membro') then
     raise exception 'Papel deve ser admin ou membro.' using errcode = '22023';
@@ -256,7 +256,7 @@ create or replace function onsafe.desligar(usuario uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   if not onsafe.e_admin() then
-    raise exception 'Só o administrador do OnSafe desliga contas.' using errcode = '42501';
+    raise exception 'Só o administrador do Prumo desliga contas.' using errcode = '42501';
   end if;
   if onsafe.ultimo_admin(desligar.usuario) then
     raise exception 'Este é o único administrador: libere outro antes.' using errcode = 'P0001';
@@ -275,7 +275,7 @@ create or replace function onsafe.redefinir_senha(usuario uuid, provisoria text)
 language plpgsql security definer set search_path = '' as $$
 begin
   if not onsafe.e_admin() then
-    raise exception 'Só o administrador do OnSafe troca a senha de outra pessoa.' using errcode = '42501';
+    raise exception 'Só o administrador do Prumo troca a senha de outra pessoa.' using errcode = '42501';
   end if;
   if length(coalesce(provisoria, '')) < 12 then
     raise exception 'A senha provisória precisa de 12 caracteres ou mais.' using errcode = '22023';

@@ -5,7 +5,7 @@ Versão 2026-12-28. Rascunho da equipe: só vale depois da revisão do jurídico
 ## Resumo
 - Da sua conta, guardamos só nome, e-mail de trabalho e função.
 - A senha fica embaralhada. Ninguém consegue ver, nem o administrador.
-- Os dados ficam na nuvem do OnSafe, no Brasil, e numa cópia no computador da equipe.
+- Os dados ficam na nuvem do Prumo, no Brasil, e numa cópia no computador da equipe.
 - Você pode ver, baixar, corrigir e apagar os seus dados em Configurações › Minha conta.
 - Não vendemos dados e não usamos para propaganda.
 
@@ -19,7 +19,7 @@ Versão 2026-12-28. Rascunho da equipe: só vale depois da revisão do jurídico
 - **Do uso:** o que você marca à mão nas obras (o quê, quando e o seu nome) e os horários em que entra no programa.
 - **Da segurança do acesso:** o serviço da nuvem anota o endereço de internet (IP) e o tipo de programa de cada entrada, para barrar tentativas de invasão.
 - **Das obras, lidos da OnSafety:** visitas, listas de verificação, notas, e o nome e o e-mail de trabalho dos técnicos que fizeram cada visita.
-- **O login da OnSafety:** fica só no cofre do Windows do seu computador. Não vai para a nuvem do OnSafe.
+- **O login da OnSafety:** fica só no cofre do Windows do seu computador. Não vai para a nuvem do Prumo.
 - Não pedimos CPF, telefone, foto nem localização.
 
 - **Dos pedidos à IA do SESMT (só administradores):** o que você pediu, o resumo do que mudou, a versão e quando. Também as instruções que você salvou para ela.
@@ -31,19 +31,19 @@ Versão 2026-12-28. Rascunho da equipe: só vale depois da revisão do jurídico
 - Base da LGPD: [execução do contrato de trabalho e legítimo interesse da empresa na gestão da segurança do trabalho · o jurídico confirma].
 
 ## Onde ficam guardados
-- Na nuvem do OnSafe (serviço Supabase), em servidores em São Paulo, Brasil, com conexão protegida (HTTPS).
+- Na nuvem do Prumo (serviço Supabase), em servidores em São Paulo, Brasil, com conexão protegida (HTTPS).
 - No computador de cada pessoa da equipe fica uma cópia dos dados das obras, para o programa funcionar sem internet, e a sessão aberta, no cofre do Windows.
 
 ## Quem pode ver
-- Só quem tem conta liberada pelo administrador do OnSafe. Toda a equipe liberada vê as mesmas obras da Regional DF e quem marcou cada item.
+- Só quem tem conta liberada pelo administrador do Prumo. Toda a equipe liberada vê as mesmas obras da Regional DF e quem marcou cada item.
 - Os dados da sua conta (nome, e-mail, função) só você e os administradores veem.
 - Quem faz o programa só olha os dados para corrigir um problema ou quando você pedir ajuda.
 - Não passamos os dados para ninguém fora da empresa, a não ser por obrigação da lei ou no caso da IA do SESMT, logo abaixo.
 
 ## IA do SESMT (só administradores)
 - O administrador que usar a IA do SESMT liga a própria conta do ChatGPT (OpenAI) ou do Claude (Anthropic). O que ele escreve na conversa, as instruções salvas pelos administradores e o código do programa vão para essa empresa, fora do Brasil, pelas regras da conta dele.
-- O OnSafe não manda para a IA do SESMT as visitas, as notas, os nomes dos técnicos nem as contas da equipe. Por isso, não escreva dados de pessoas na conversa.
-- A senha do ChatGPT ou do Claude é digitada na página da própria empresa. O OnSafe não vê nem guarda.
+- O Prumo não manda para a IA do SESMT as visitas, as notas, os nomes dos técnicos nem as contas da equipe. Por isso, não escreva dados de pessoas na conversa.
+- A senha do ChatGPT ou do Claude é digitada na página da própria empresa. O Prumo não vê nem guarda.
 
 ## Por quanto tempo
 - Os dados da conta ficam enquanto a conta existir.
@@ -65,4 +65,4 @@ Pedidos por fora do programa (por exemplo, saber com quem os dados foram compart
 - Se acontecer um problema de segurança com os seus dados, avisamos você e a ANPD, como manda a LGPD.
 
 ## Mudanças e contato
-Se este texto mudar, a versão muda e o OnSafe pede o seu aceite de novo antes de continuar. Dúvidas sobre privacidade: [nome e e-mail do encarregado · confirmar].
+Se este texto mudar, a versão muda e o Prumo pede o seu aceite de novo antes de continuar. Dúvidas sobre privacidade: [nome e e-mail do encarregado · confirmar].

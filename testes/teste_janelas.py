@@ -1,5 +1,5 @@
 """
-As janelinhas abrem no meio do OnSafe (rodar na raiz do projeto: python testes/teste_janelas.py).
+As janelinhas abrem no meio do Prumo (rodar na raiz do projeto: python testes/teste_janelas.py).
 Não abre janela nenhuma: usa um programa de mentira e lê o código.
 """
 

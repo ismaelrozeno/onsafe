@@ -1,5 +1,5 @@
 """
-Publica uma versão nova do OnSafe para todos os computadores:  python ferramentas/publicar.py
+Publica uma versão nova do Prumo para todos os computadores:  python ferramentas/publicar.py
 (só quando o Ismael aprovar; é o mesmo caminho do Gestão DP)
 
 O que ele faz:
@@ -7,13 +7,13 @@ O que ele faz:
      Atualizações do programa e no cartão do site)
   2. Sobe o número da versão (correção, melhoria ou mudança grande)
   3. Gera o instalador (ferramentas/build.py, que entra junto com as telas do Jarvis)
-  4. Publica o instalador + versao.json no repositório público ismaelrozeno/onsafe-atualizacoes
+  4. Publica o instalador + versao.json no repositório público ismaelrozeno/prumo-atualizacoes
      -> os programas instalados avisam a versão nova na página Atualizações
-  5. Atualiza o cartão do OnSafe no portal (www.admdf.site › Ferramentas › Segurança do trabalho),
+  5. Atualiza o cartão do Prumo no portal (www.admdf.site › Ferramentas › Segurança do trabalho),
      gravando downloads/onsafe.json no repositório do site (a Vercel publica sozinha)
 
 Ensaio, sem publicar nada (confere o versao.json e o onsafe.json que seriam gravados):
-  python ferramentas/publicar.py --ensaio --instalador caminho\\do\\OnSafe-Setup.exe
+  python ferramentas/publicar.py --ensaio --instalador caminho\\do\\Prumo-Setup.exe
 Sem perguntas (para automação):  --tipo correcao|melhoria|grande  [--obrigatoria]  --sim
 """
 
@@ -37,10 +37,12 @@ from onsafe import REPO_ATUALIZACOES  # noqa: E402
 INIT = RAIZ / "onsafe" / "__init__.py"
 CHANGELOG = RAIZ / "CHANGELOG.md"
 PROXIMA = "## Próxima versão"
-# Nome fixo: o link ".../releases/latest/download/OnSafe-Setup.exe" baixa sempre a versão mais nova
-INSTALADOR_FIXO = "OnSafe-Setup.exe"
+# Nome fixo: o link ".../releases/latest/download/Prumo-Setup.exe" baixa sempre a versão mais nova
+INSTALADOR_FIXO = "Prumo-Setup.exe"
+# O programa se chamava OnSafe: links antigos (cartão do site, favoritos) ainda pedem este nome
+INSTALADOR_ANTIGO = "OnSafe-Setup.exe"
 URL_DOWNLOAD = f"https://github.com/{REPO_ATUALIZACOES}/releases/latest/download/{INSTALADOR_FIXO}"
-# Site do DP: o cartão do OnSafe em Ferramentas.html (feito pelo Jarvis) lê este arquivo.
+# Site do DP: o cartão do Prumo em Ferramentas.html (feito pelo Jarvis) lê este arquivo.
 # Enquanto o "url" dele estiver vazio, o cartão mostra "Em breve".
 REPO_PORTAL = "ismaelrozeno/portaldpissell"
 JSON_PORTAL = "downloads/onsafe.json"
@@ -167,9 +169,11 @@ def main():
     arq_json = build.DIST / "versao.json"
     arq_json.write_text(json.dumps(info, ensure_ascii=False, indent=2), encoding="utf-8")
     fixo = build.DIST / INSTALADOR_FIXO
+    antigo = build.DIST / INSTALADOR_ANTIGO
     shutil.copyfile(instalador, fixo)
-    rodar("gh", "release", "create", f"v{nova}", str(instalador), str(fixo), str(arq_json),
-          "--repo", REPO_ATUALIZACOES, "--title", f"OnSafe {nova}", "--notes", notas, "--latest")
+    shutil.copyfile(instalador, antigo)
+    rodar("gh", "release", "create", f"v{nova}", str(instalador), str(fixo), str(arq_json), str(antigo),
+          "--repo", REPO_ATUALIZACOES, "--title", f"Prumo {nova}", "--notes", notas, "--latest")
     print(f"\n✓ Versão {nova} publicada! Os computadores veem a atualização na página Atualizações.")
     if (RAIZ / ".git").exists():
         print("  FALTA mandar o código desta versão para o GitHub (Commit e Push na main). Até lá, o robô fica parado.")
@@ -190,7 +194,7 @@ def atualizar_portal(info: dict, tamanho: int):
     conteudo = base64.b64encode((json.dumps(dados, ensure_ascii=False, indent=2) + "\n").encode()).decode()
     atual = rodar("gh", "api", f"repos/{REPO_PORTAL}/contents/{JSON_PORTAL}", "--jq", ".sha",
                   checar=False, capturar=True)
-    campos = ["-f", f"message=OnSafe {info['versao']} no cartão de Segurança do trabalho",
+    campos = ["-f", f"message=Prumo {info['versao']} no cartão de Segurança do trabalho",
               "-f", f"content={conteudo}"]
     if atual.returncode == 0:
         campos += ["-f", f"sha={atual.stdout.strip()}"]

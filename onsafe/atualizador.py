@@ -1,9 +1,9 @@
 """
-Atualização automática do OnSafe (o "motor" da página Atualizações do programa).
+Atualização automática do Prumo (o "motor" da página Atualizações do programa).
 
 Funciona igual ao Gestão DP. Cada versão publicada (ferramentas/publicar.py) sobe dois arquivos no
-repositório público ismaelrozeno/onsafe-atualizacoes, na área "Releases" do GitHub:
-  - OnSafe-Setup-X.Y.Z.exe: o instalador
+repositório público ismaelrozeno/prumo-atualizacoes, na área "Releases" do GitHub:
+  - Prumo-Setup-X.Y.Z.exe: o instalador
   - versao.json: a versão, a data, as novidades, o histórico e a "impressão digital" (SHA-256) do instalador
 
 A tela de Atualizações (Jarvis) só chama três coisas daqui:
@@ -53,7 +53,7 @@ class Novidade:
     versao: str
     data: str = ""
     notas: str = ""          # novidades em Markdown simples ("### Correções", "- item")
-    instalador: str = ""     # nome do arquivo, ex.: OnSafe-Setup-0.2.0.exe
+    instalador: str = ""     # nome do arquivo, ex.: Prumo-Setup-0.2.0.exe
     sha256: str = ""
     obrigatoria: bool = False
     historico: list[dict] = field(default_factory=list)  # [{"versao", "data", "notas"}], a mais nova primeiro
@@ -79,7 +79,7 @@ def comparar(v: str) -> tuple[int, ...]:
 def _abrir(url: str, cabecalhos: dict | None = None, tempo: float = TEMPO_LIMITE):
     # Certificados do próprio Windows (funciona atrás do proxy da empresa).
     # "no-cache": pede a resposta de agora, não uma cópia velha guardada no caminho.
-    req = urllib.request.Request(url, headers={"User-Agent": f"OnSafe/{VERSAO}", "Cache-Control": "no-cache",
+    req = urllib.request.Request(url, headers={"User-Agent": f"Prumo/{VERSAO}", "Cache-Control": "no-cache",
                                                **(cabecalhos or {})})
     return urllib.request.urlopen(req, timeout=tempo, context=ssl.create_default_context())
 

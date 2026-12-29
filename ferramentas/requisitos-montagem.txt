@@ -1,4 +1,4 @@
-# Bibliotecas para montar o OnSafe numa máquina limpa (a nuvem usa na publicação do robô).
+# Bibliotecas para montar o Prumo numa máquina limpa (a nuvem usa na publicação do robô).
 # Versões travadas nas mesmas do computador que monta hoje: a versão do robô sai igual à do time.
 customtkinter==6.0.0
 openpyxl==3.1.5

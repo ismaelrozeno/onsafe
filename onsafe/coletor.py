@@ -10,7 +10,7 @@ Regras de segurança deste módulo:
 - nunca clica em salvar, excluir, enviar ou "Enviar último relatório para encarregados".
 
 Tudo acontece ESCONDIDO (navegador sem janela), como a busca de terceirizados no Autodoc do Gestão DP.
-O login é pedido dentro do próprio OnSafe (tela de Configurações): o e-mail e a senha da OnSafety ficam
+O login é pedido dentro do próprio Prumo (tela de Configurações): o e-mail e a senha da OnSafety ficam
 no Gerenciador de Credenciais do Windows (nunca num arquivo) e o coletor preenche o login sozinho.
 O perfil do navegador (pasta %LOCALAPPDATA%\\OnSafe\\navegador) guarda a sessão entre uma coleta e outra.
 
@@ -79,7 +79,7 @@ def salvar_login(email: str, senha: str):
 
     win32cred.CredWrite({"Type": win32cred.CRED_TYPE_GENERIC, "TargetName": ALVO_COFRE, "UserName": email,
                          "CredentialBlob": senha, "Persist": win32cred.CRED_PERSIST_LOCAL_MACHINE,
-                         "Comment": "OnSafe — login da OnSafety"}, 0)
+                         "Comment": "Prumo — login da OnSafety"}, 0)
 
 
 def apagar_login():
@@ -231,7 +231,7 @@ class SessaoOnSafety:
             # verificação em 2 etapas: o site abre o campo do código
             if self.aba.is_visible("#mfaLoginCode"):
                 raise ErroOnSafety("Esta conta da OnSafety pede código de verificação (2 etapas). "
-                                   "Use uma conta sem essa verificação ou fale com a equipe do OnSafe.")
+                                   "Use uma conta sem essa verificação ou fale com a equipe do Prumo.")
             msg = self.aba.evaluate("() => [...document.querySelectorAll('.ui-growl-message')]"
                                     ".filter(e => e.offsetParent).map(e => e.innerText).join(' ')").strip()
             if msg:

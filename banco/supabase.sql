@@ -1,6 +1,6 @@
--- OnSafe no Supabase: projeto PRÓPRIO do OnSafe, separado do Portal do DP.
+-- Prumo no Supabase: projeto PRÓPRIO do Prumo, separado do Portal do DP.
 -- Pedido do Ismael (23/12/2026): "queria que fosse separado", "são coisas distintas".
--- Nada aqui depende do portal: as contas (login) também são só do OnSafe.
+-- Nada aqui depende do portal: as contas (login) também são só do Prumo.
 --
 -- As tabelas ficam no esquema "onsafe" (um "esquema" é uma pasta dentro do banco).
 -- Pode rodar de novo sem estragar nada (usa "if not exists" e "create or replace").
@@ -11,7 +11,7 @@
 
 create schema if not exists onsafe;
 
--- ── equipe: quem usa o OnSafe ──
+-- ── equipe: quem usa o Prumo ──
 -- Cada linha liga uma conta do login (auth.users) a um nome e a um papel:
 --   admin  = vê e grava tudo, e cuida da equipe;  membro = vê e grava os dados, mas não mexe na equipe.
 create table if not exists onsafe.equipe (
@@ -22,7 +22,7 @@ create table if not exists onsafe.equipe (
     criado_em  timestamptz not null default now()
 );
 
--- ── quem pode mexer no OnSafe ──
+-- ── quem pode mexer no Prumo ──
 -- "security definer" = roda com o dono da função, para conseguir ler a tabela equipe mesmo com o RLS
 -- ligado nela. Só responde sim ou não.
 create or replace function onsafe.pode() returns boolean
@@ -164,7 +164,7 @@ create table if not exists onsafe.coletas (
     fim           timestamptz,
     visitas_novas int,
     erro          text,
-    enviado_por   uuid default auth.uid()      -- a conta do OnSafe que mandou (para saber de onde veio)
+    enviado_por   uuid default auth.uid()      -- a conta do Prumo que mandou (para saber de onde veio)
 );
 
 -- ── visões para as telas (security_invoker = respeitam o RLS de quem está lendo) ──
@@ -197,14 +197,14 @@ begin
                            'coletas']
   loop
     execute format('alter table onsafe.%I enable row level security', t);
-    -- uma regra só por tabela: ler, gravar, mudar e apagar, tudo para a equipe do OnSafe
+    -- uma regra só por tabela: ler, gravar, mudar e apagar, tudo para a equipe do Prumo
     execute format('drop policy if exists "equipe onsafe" on onsafe.%I', t);
     execute format('create policy "equipe onsafe" on onsafe.%I for all to authenticated '
                    'using (onsafe.pode()) with check (onsafe.pode())', t);
   end loop;
 end $$;
 
--- ── permissões: só quem entrou com uma conta do OnSafe (authenticated); a chave pública não tem nada ──
+-- ── permissões: só quem entrou com uma conta do Prumo (authenticated); a chave pública não tem nada ──
 revoke all on all tables in schema onsafe from anon, public;
 grant usage on schema onsafe to authenticated, service_role;
 grant select, insert, update, delete on all tables in schema onsafe to authenticated;
@@ -225,7 +225,7 @@ declare
   n_resultados int := 0;
 begin
   if not onsafe.pode() then
-    raise exception 'Esta conta não está na equipe do OnSafe.'
+    raise exception 'Esta conta não está na equipe do Prumo.'
       using errcode = '42501';
   end if;
 

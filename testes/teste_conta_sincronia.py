@@ -71,7 +71,7 @@ confere("erro do banco em português passa direto",
         F(400, "P0001", "Você é o último administrador.", "/rest/v1/rpc/excluir_minha_conta")
         == "Você é o último administrador.")
 confere("42501 com frase nossa passa direto",
-        F(403, "42501", "Só o administrador do OnSafe libera contas.", "/rest") == "Só o administrador do OnSafe "
+        F(403, "42501", "Só o administrador do OnSafe libera contas.", "/rest") == "Só o administrador do Prumo "
         "libera contas.")
 confere("42501 da regra RLS vira 'sem acesso'",
         F(403, "42501", "new row violates row-level security policy", "/rest") == nuvem.SEM_ACESSO)
@@ -117,7 +117,7 @@ confere("cadastro novo: fica esperando o administrador (CadastroPendente)", isin
 cad = next(p for p in pedidos if p[1] == "/auth/v1/signup")[2]
 confere("cadastro manda e-mail minúsculo e o nome arrumado", cad["email"] == "ana@empresa.com"
         and cad["data"]["nome"] == "Ana Souza")
-confere("cadastro manda a versão dos termos aceita e a marca do OnSafe",
+confere("cadastro manda a versão dos termos aceita e a marca do Prumo",
         cad["data"]["versao_termos"] == nuvem.VERSAO_TERMOS and cad["data"]["onsafe"] == "cadastro")
 confere("conta pendente fica guardada no cofre (entra sozinha quando liberar)", cofre.get("email") == "ana@empresa.com")
 

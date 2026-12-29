@@ -31,10 +31,10 @@ def confere(nome, cond):
 confere("1.10.0 é mais nova que 1.9.3", atualizador.comparar("1.10.0") > atualizador.comparar("1.9.3"))
 confere("v0.2.0 com 'v' na frente", atualizador.comparar("v0.2.0") == (0, 2, 0))
 confere("versão estranha não quebra", atualizador.comparar("abc") == (0,))
-nov = atualizador.Novidade(versao="9.0.0", instalador="OnSafe-Setup-9.0.0.exe")
+nov = atualizador.Novidade(versao="9.0.0", instalador="Prumo-Setup-9.0.0.exe")
 confere("Novidade 9.0.0 é mais nova que a instalada", nov.mais_nova)
 confere("link do instalador",
-        nov.url_instalador.endswith("/onsafe-atualizacoes/releases/download/v9.0.0/OnSafe-Setup-9.0.0.exe"))
+        nov.url_instalador.endswith("/prumo-atualizacoes/releases/download/v9.0.0/Prumo-Setup-9.0.0.exe"))
 # a 0.1.0 já está publicada: o programa instalado (mesma versão) não pode achar que tem novidade.
 # Se ainda não tiver nada publicado, o GitHub responde 404 e verificar() volta None, que também é "nada novo".
 _nov = atualizador.verificar()
@@ -42,7 +42,7 @@ confere("versão publicada igual à instalada: nada novo", _nov is None or not _
 
 # ── ensaio do publicador (não publica nada) ──
 with tempfile.TemporaryDirectory() as pasta:
-    falso = Path(pasta) / "OnSafe-Setup-0.1.0.exe"
+    falso = Path(pasta) / "Prumo-Setup-0.1.0.exe"
     falso.write_bytes(b"instalador de mentira")
     r = subprocess.run([sys.executable, str(RAIZ / "ferramentas" / "publicar.py"), "--ensaio", "--instalador",
                         str(falso)], capture_output=True, text=True, encoding="utf-8",
@@ -50,7 +50,7 @@ with tempfile.TemporaryDirectory() as pasta:
     confere("ensaio do publicador roda", r.returncode == 0)
     portal = json.loads(r.stdout.split("downloads/onsafe.json:\n", 1)[1])
     confere("onsafe.json com o link fixo do site",
-            portal["url"].endswith("/onsafe-atualizacoes/releases/latest/download/OnSafe-Setup.exe"))
+            portal["url"].endswith("/prumo-atualizacoes/releases/latest/download/Prumo-Setup.exe"))
     # as novidades saem da seção "Próxima versão" do CHANGELOG; o teste pega a 1ª linha "- " de lá
     # (em vez de um texto fixo) para continuar valendo quando o time escreve novidades novas
     _prox = (RAIZ / "CHANGELOG.md").read_text(encoding="utf-8").split("## Próxima versão", 1)[1].split("\n## ", 1)[0]
@@ -76,9 +76,9 @@ confere("pacote leva sim/não (não 0/1)", isinstance(p["demandas"][0]["ativa"],
 confere("pacote leva os resultados da semana", any(r["obra"] == "DF - OBRA 171C" for r in p["resultados"]))
 json.dumps(p)  # tem que virar JSON sem erro
 
-# o login só dá para testar quando o projeto Supabase do OnSafe existir (o endereço ainda é provisório)
+# o login só dá para testar quando o projeto Supabase do Prumo existir (o endereço ainda é provisório)
 if "PROJETO-ONSAFE" in nuvem.URL:
-    print("PULADO o teste de login: o projeto Supabase do OnSafe ainda não foi criado")
+    print("PULADO o teste de login: o projeto Supabase do Prumo ainda não foi criado")
 else:
     try:
         nuvem.entrar("conta-que-nao-existe@exemplo.invalid", "senha-errada")
