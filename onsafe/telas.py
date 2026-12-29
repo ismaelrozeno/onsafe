@@ -117,6 +117,30 @@ class Pagina(ctk.CTkFrame):
 
 # ───────────────────────────────────────────────────────────── grade semanal e mensal
 
+def _filtro_origem(placa, pagina):
+    """Na faixa da placa: mostra todas as demandas, só as que a OnSafety comprova ou só as marcadas à mão."""
+    f = ctk.CTkSegmentedButton(placa.faixa, values=["Todas", "OnSafety", "Manuais"], height=22, font=T.fonte(12, "semi"),
+                               command=lambda _: pagina.atualizar(), fg_color="#006b31", unselected_color="#006b31",
+                               unselected_hover_color="#005a29", selected_color="#00381a",
+                               selected_hover_color="#00381a", text_color="white")
+    f.set("Todas")
+    f.pack(side="right", padx=(8, 10))
+    return f
+
+
+def _por_origem(j: dict, campo: str, origem: str) -> dict:
+    """O painel só com as demandas escolhidas; as notas e o ranking são refeitos com elas."""
+    if origem == "Todas":
+        return j
+    from onsafe import painel, rotina
+    semanal = campo == "semanais"
+    automaticas = {r.nome for r in (rotina.ROTINA_SEMANAL if semanal else rotina.ROTINA_MENSAL) if r.setores}
+    tabela = [ln for ln in j[campo] if (ln["demanda"] in automaticas) == (origem == "OnSafety")]
+    notas = painel._notas(tabela)
+    periodo = "semana" if semanal else "mes"
+    return {**j, campo: tabela, f"nota_{periodo}": notas, f"ranking_{periodo}": painel.ranking(notas)}
+
+
 def _linhas_da_tabela(tabela: list[dict], hoje: date, coletado: bool, mensal: bool) -> list[Linha]:
     linhas = []
     for ln in tabela:
@@ -156,6 +180,7 @@ class PaginaSemana(Pagina):
         placa.grid(row=0, column=0, sticky="nsew")
         self.lb_faixa = T.rotulo(placa.faixa, "", "white", 12)
         self.lb_faixa.pack(side="left")
+        self.origem = _filtro_origem(placa, self)
         self.grade = Grade(placa, [("", 58), ("Demanda", 214)], [], {}, ao_clicar=self._clique)
         self.grade.pack(fill="both", expand=True, padx=8, pady=(4, 8))
         self.lado = T.Placa(self, "Ranking · nota da semana", T.OBRIG, width=300)
@@ -182,7 +207,7 @@ class PaginaSemana(Pagina):
         self.app.mostrar("semana")
 
     def atualizar(self):
-        j = self.app.dados(self.app.semana)
+        j = _por_origem(self.app.dados(self.app.semana), "semanais", self.origem.get())
         hoje = date.today()
         linhas = _linhas_da_tabela(j["semanais"], hoje, j["coletado"], mensal=False)
         notas = {g: n["nota"] for g, n in j["nota_semana"].items()} if j["coletado"] else {}
@@ -240,8 +265,9 @@ class PaginaMes(Pagina):
         self.mes = (hoje.year, hoje.month)
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(0, weight=1)
-        placa = T.Placa(self, "Entregas do mês · entrega × obra", T.SEG, "clique na célula para marcar à mão")
+        placa = T.Placa(self, "Entregas do mês · entrega × obra", T.SEG, "clique para marcar")
         placa.grid(row=0, column=0, sticky="nsew")
+        self.origem = _filtro_origem(placa, self)
         self.grade = Grade(placa, [("Prazo", 62), ("Entrega", 224)], [], {}, altura_linha=46,
                            ao_clicar=lambda ln, o: DialogoCelula(self.app, ln, o))
         self.grade.pack(fill="both", expand=True, padx=8, pady=(4, 8))
@@ -292,7 +318,7 @@ class PaginaMes(Pagina):
         legenda_padrao(frame, mes=True)
 
     def atualizar(self):
-        j = self.app.dados(self._dia_ref())
+        j = _por_origem(self.app.dados(self._dia_ref()), "mensais", self.origem.get())
         hoje = date.today()
         linhas = _linhas_da_tabela(j["mensais"], hoje, j["coletado"], mensal=True)
         notas = {g: n["nota"] for g, n in j["nota_mes"].items()} if j["coletado"] else {}

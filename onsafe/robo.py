@@ -58,7 +58,7 @@ class ErroRobo(Exception):
 # Tipos em que o pedido fica guardado, para tentar de novo ou continuar com a outra conta
 RETOMA = {"internet", "limite", "conta", "sistema", "parou"}
 
-LUGARES = {"telas.py": "as telas", "usuarios.py": "a página Usuários", "tema.py": "as cores e as letras",
+LUGARES = {"telas.py": "as telas", "agenda_tela.py": "a página Agenda por TST", "usuarios.py": "a página Usuários", "tema.py": "as cores e as letras",
            "app.py": "o menu e a janela", "rotina.py": "as contas da nota", "painel.py": "as contas da nota",
            "banco.py": "os dados guardados neste computador"}
 

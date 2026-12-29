@@ -5,6 +5,14 @@ O texto de "Próxima versão" vira as novidades da página Atualizações do pro
 
 ## Próxima versão
 
+## 0.4.0 — 29/12/2026
+
+- **Agenda por TST**: página nova que mostra, por técnico, o que foi entregue no prazo, com atraso ou por outra pessoa. Dá para ver por dia, semana, mês ou ano, e clicar numa célula para conferir as visitas.
+- **Equipe e obras**: dentro da Agenda, o administrador diz quem responde por cada obra, desde quando e por quais listas.
+- **OnSafety ou manuais**: na Rotina da semana e nas Entregas do mês, um filtro separa o que vem da OnSafety do que é marcado à mão.
+- **Leitura mais cuidadosa**: o Prumo lê de novo as visitas dos últimos dois dias, que ainda podem mudar. Se um relatório novo vier com defeito, o anterior continua guardado.
+- **Mês certo**: em Entregas do mês, o botão Atualizar da OnSafety agora busca o mês que está na tela.
+
 ## 0.3.5 — 29/12/2026
 
 ### Melhorias

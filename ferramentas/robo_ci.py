@@ -160,7 +160,7 @@ def testes():
     if r.returncode:  # só erro de verdade (nome que não existe, sintaxe); estilo não barra ninguém
         raise Recusa("o código tem um erro de escrita.")
     # teste_nuvem_atualizacoes fica de fora: ele fala com a internet e com a versão já publicada
-    for nome in ("teste_coleta.py", "teste_conta_sincronia.py"):
+    for nome in ("teste_coleta.py", "teste_conta_sincronia.py", "teste_agenda.py", "teste_gestao.py"):
         r = subprocess.run([sys.executable, str(RAIZ / "testes" / nome)], cwd=RAIZ, capture_output=True, text=True,
                            encoding="utf-8", env={**os.environ, "PYTHONIOENCODING": "utf-8"})
         print(r.stdout[-3000:], r.stderr[-3000:])
