@@ -5,7 +5,7 @@ pessoas perderem dados ou o login (pasta de dados, OnSafe.exe, cofre do Windows,
 """
 
 # Versão deste programa. O ferramentas/publicar.py sobe este número a cada versão publicada.
-VERSAO = "0.3.5"
+VERSAO = "0.4.0"
 
 # Repositório público do GitHub onde ficam os instaladores (igual ao gestao-dp-atualizacoes do Gestão DP).
 # A página Atualizações do programa e o cartão em admdf.site/Ferramentas baixam de lá.
