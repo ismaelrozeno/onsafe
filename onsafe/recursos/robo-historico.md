@@ -1,3 +1,6 @@
 # O que a IA do SESMT já mudou
 
 O Prumo escreve aqui, sozinho, cada mudança publicada pela IA do SESMT. O time e a própria IA leem este arquivo.
+
+- **29/12/2026** · Pedido: C:/Users/DE0191842/Downloads/Prumo-Gestao-Atualizacoes (1).zip faça as atualizações conforme a ultima versão olicitação de atualização do Prumo Manter as funcionalidades existentes e realizar os seguintes ajustes na Agenda por TST: 1. Gestão de equipe e obras Permitir ao administrador cadastrar, editar, desativar e transferir técnicos, cadastrar novas obras, definir responsáveis, configurar as obrigações por obra e preservar o histórico mediante datas de início e término. 2. Responsáveis pelas obras Obra TST 171 Samuel 296 Camila 369 Jefferson 390 José Antonio 516 Débora 535CE Luzimar 535CF/53
+  Feito: Então está explicado! O **Ver como ficou** utiliza uma cópia dos dados e não consulta a OnSafety. Para visualizar dados atualizados: 1. Feche a prévia. 2. No programa instalado, clique em **Atualizar da OnSafety**. 3. Aguarde a conclusão da leitura. 4. Abra novamente **Ver como ficou**. A prévia carregará os dados atualizados do computador. Após a publicação e instalação, a atualização automática continuará funcionando normalmente, a cada duas horas, das 7h às 19h, em dias úteis.
