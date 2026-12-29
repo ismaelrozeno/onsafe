@@ -167,7 +167,7 @@ def _aviso_contas(con: sqlite3.Connection, sessao, ja: set[str]) -> Aviso | None
         return None
     nomes = [p.get("nome") or "sem nome" for p in novos]
     titulo = _plural(len(novos), "conta nova espera a sua liberação", "contas novas esperam a sua liberação")
-    texto = f"{_juntar(nomes)}. Abra o Prumo para liberar ou recusar."
+    texto = f"{_juntar(nomes)}. Abra o Performance SST para liberar ou recusar."
     return Aviso(f"conta:{novos[0].get('usuario')}", titulo, texto, tela="usuarios", tipo="conta",
                  chaves=[f"conta:{p.get('usuario')}" for p in novos])
 

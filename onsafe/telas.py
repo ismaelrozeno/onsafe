@@ -1,5 +1,5 @@
 """
-As telas do Prumo: Rotina da semana, Entregas do mês, Entregas do ano, Ranking e Configurações.
+As telas do Performance SST: Rotina da semana, Entregas do mês, Entregas do ano, Ranking e Configurações.
 (Atualizações fica em atualizacoes.py, igual ao Gestão DP.)
 
 As telas só leem o painel pronto (app.dados -> painel.juntar) e desenham. O que grava no banco deste
@@ -701,7 +701,7 @@ class DialogoVencimento(ctk.CTkToplevel):
 # ───────────────────────────────────────────────────────────── ranking
 
 class PaginaRanking(Pagina):
-    titulo = "Ranking"
+    titulo = "Ranking de obras"
     SEMANAS = 8
 
     def __init__(self, mestre, app):
@@ -748,6 +748,15 @@ class PaginaRanking(Pagina):
         media = f"{sum(notas) / len(notas):.0f}" if notas else "—"
         bloco_direita(frame, f"Nota da regional {media}",
                       f"semana {numero_semana(seg)} · {_periodo_texto(seg, seg + timedelta(days=4))}")
+        T.botao(frame, "Ranking por TST", lambda: self.app.mostrar("agenda"), width=130).pack(
+            side="right", padx=8)
+        if self.app.e_admin():
+            T.botao(frame, "Equipe e obras", self._equipe, width=130).pack(side="right")
+
+    def _equipe(self):
+        if self.app.e_admin():
+            self.app.mostrar("agenda")
+            self.app.paginas["agenda"].bt_equipe.invoke()
 
     def legenda(self, frame):
         for cor, t in ((T.SEG, "85 ou mais"), (T.ATEN, "70 a 84"), (T.PERIGO, "50 a 69"), (T.PROIB, "abaixo de 50")):
@@ -886,7 +895,7 @@ class PaginaConfiguracoes(Pagina):
         T.rotulo(frame, "o que muda aqui vale na hora", T.FRACO, 12).pack(side="right")
 
     def legenda(self, frame):
-        T.rotulo(frame, "Tudo o que você marca vai para a nuvem do Prumo, com o seu nome.", T.FRACO, 12
+        T.rotulo(frame, "Tudo o que você marca vai para a nuvem do Performance SST, com o seu nome.", T.FRACO, 12
                  ).pack(side="left")
         texto = ""
         try:
@@ -947,9 +956,9 @@ class PaginaConfiguracoes(Pagina):
         if salvo:
             T.rotulo(c, f"Conta da OnSafety: {salvo[0]}", T.TINTA, 12.5, "semi", wraplength=330, justify="left"
                      ).pack(anchor="w", pady=(6, 0))
-        T.rotulo(c, "O Prumo entra na OnSafety sozinho, sem abrir janela, com o e-mail e a senha guardados "
+        T.rotulo(c, "O Performance SST entra na OnSafety sozinho, sem abrir janela, com o e-mail e a senha guardados "
                     "neste computador. Só lê: não grava nada na OnSafety." if salvo else
-                    "Entre uma vez com o e-mail e a senha da OnSafety. Depois o Prumo busca sozinho, sem abrir "
+                    "Entre uma vez com o e-mail e a senha da OnSafety. Depois o Performance SST busca sozinho, sem abrir "
                     "janela. Só lê: não grava nada na OnSafety.", T.FRACO, 12,
                  wraplength=330, justify="left").pack(anchor="w", pady=(6, 10))
         b = ctk.CTkFrame(c, fg_color="transparent")
@@ -1064,7 +1073,7 @@ class PaginaConfiguracoes(Pagina):
         T.rotulo(c, "Demanda que cai em feriado passa para o próximo dia útil.", T.FRACO, 12, wraplength=300,
                  justify="left").pack(anchor="w")
 
-    # Minha conta (a conta do Prumo é obrigatória; os direitos da LGPD ficam aqui)
+    # Minha conta (a conta do Performance SST é obrigatória; os direitos da LGPD ficam aqui)
     def _conta(self):
         from onsafe import entrada
         p = T.Placa(self.col3, "Minha conta", T.OBRIG)
@@ -1104,7 +1113,7 @@ class PaginaConfiguracoes(Pagina):
                          T.PROIB).pack(anchor="w", pady=(6, 0))
 
     def _sair(self):
-        if not messagebox.askyesno(NOME_APP, "Sair da conta neste computador?\nPara usar o Prumo de novo, vai "
+        if not messagebox.askyesno(NOME_APP, "Sair da conta neste computador?\nPara usar o Performance SST de novo, vai "
                                              "precisar entrar com o e-mail e a senha.", parent=self):
             return
         self.app.sair_da_conta()
@@ -1163,7 +1172,7 @@ class PaginaSegundoPlano(Pagina):
         p = T.Placa(self.esq, "Segundo plano", T.OBRIG)
         p.pack(fill="x")
         self._linha(p, "fechar_esconde", "Ao fechar no X, continuar perto do relógio",
-                    "O Prumo some da tela, mas segue buscando a OnSafety e avisando. Para fechar de vez: ícone "
+                    "O Performance SST some da tela, mas segue buscando a OnSafety e avisando. Para fechar de vez: ícone "
                     "perto do relógio › Sair do programa.", padrao=True)
         self._linha(p, "iniciar_windows", "Abrir junto com o Windows",
                     "Começa escondido perto do relógio, sem abrir a janela.", padrao=True)
@@ -1268,7 +1277,7 @@ class PaginaSegundoPlano(Pagina):
             messagebox.showwarning(NOME_APP, "O ícone perto do relógio não abriu neste computador, então os avisos "
                                              "não aparecem. O erro ficou anotado para o suporte.", parent=self)
             return
-        if not self.app._avisar("aviso_demanda", "Aviso de teste do Prumo",
+        if not self.app._avisar("aviso_demanda", "Aviso de teste do Performance SST",
                                 "Se você está vendo isto, os avisos estão funcionando.", teste=True):
             messagebox.showinfo(NOME_APP, "Os avisos estão desligados. Ligue \"Mostrar avisos\" para ver o teste.",
                                 parent=self)
@@ -1292,9 +1301,9 @@ class PaginaSegundoPlano(Pagina):
         pontos = ctk.CTkFrame(miolo, fg_color="transparent")
         pontos.pack(side="left", fill="y", anchor="n")
         for i, (forte, resto) in enumerate((
-                ("Fechou no X:", "o Prumo fica no ícone perto do relógio. Clique nele para abrir de novo."),
+                ("Fechou no X:", "o Performance SST fica no ícone perto do relógio. Clique nele para abrir de novo."),
                 ("Botão direito no ícone:", "abrir, buscar agora ou sair de vez."),
-                ("Clique no aviso:", "abre o Prumo já na tela certa (semana, ano...)."),
+                ("Clique no aviso:", "abre o Performance SST já na tela certa (semana, ano...)."),
                 ("Avisos juntos num só:", "nunca 9 avisos, um por obra.")), 1):
             card = ctk.CTkFrame(pontos, fg_color="#f4f4f2", corner_radius=6)
             card.pack(fill="x", pady=(0, 10))
@@ -1307,7 +1316,7 @@ class PaginaSegundoPlano(Pagina):
         aviso.pack(side="right", anchor="s", padx=(14, 0))
         topo = ctk.CTkFrame(aviso, fg_color="transparent")
         topo.pack(fill="x", padx=12, pady=(10, 4))
-        ctk.CTkLabel(topo, text="Prumo", text_color="#333333", font=T.fonte(11.5)).pack(side="left")
+        ctk.CTkLabel(topo, text="Performance SST", text_color="#333333", font=T.fonte(11.5)).pack(side="left")
         ctk.CTkLabel(topo, text="exemplo", text_color=T.PROIB, font=T.fonte(11, "semi")).pack(side="right")
         ctk.CTkLabel(aviso, text="Hoje vence: LVS Fiscalização", text_color=T.ESCURO, font=T.fonte(13.5, "semi"),
                      anchor="w").pack(fill="x", padx=12)
@@ -1464,7 +1473,7 @@ def centralizar(janela, app, tamanho: tuple[int, int] | None = None):
 
 
 class DialogoOnSafety(ctk.CTkToplevel):
-    """Pede o e-mail e a senha da OnSafety dentro do próprio Prumo. Confere entrando escondido na OnSafety
+    """Pede o e-mail e a senha da OnSafety dentro do próprio Performance SST. Confere entrando escondido na OnSafety
     (coletor.testar_login, da Chloe) e guarda no Gerenciador de Credenciais do Windows.
     ao_entrar: chamado depois que deu certo (ex.: começar a coleta de novo)."""
 
@@ -1482,7 +1491,7 @@ class DialogoOnSafety(ctk.CTkToplevel):
         placa.pack(fill="both", expand=True, padx=14, pady=14)
         c = ctk.CTkFrame(placa, fg_color="transparent")
         c.pack(fill="both", expand=True, padx=22, pady=16)
-        T.rotulo(c, "Use o mesmo e-mail e a mesma senha com que você entra no site da OnSafety. O Prumo entra "
+        T.rotulo(c, "Use o mesmo e-mail e a mesma senha com que você entra no site da OnSafety. O Performance SST entra "
                     "sozinho, sem abrir janela, e só lê: não grava nada na OnSafety.", T.FRACO, 12,
                  wraplength=330, justify="left").pack(anchor="w", pady=(0, 10))
         from onsafe import coletor

@@ -1,9 +1,19 @@
-# Novidades do Prumo
+# Novidades do Performance SST
 
 O texto de "Próxima versão" vira as novidades da página Atualizações do programa e do cartão no site
 (www.admdf.site › Ferramentas › Programas) quando a versão for publicada.
 
 ## Próxima versão
+
+### Melhoria
+
+- **Performance SST:** novo nome na janela principal, no menu, no painel e nos avisos. A prévia abre direto no Ranking por TST.
+- **Ranking:** painel por técnico com colunas separadas para TST e obra, linhas alternadas e gráfico abaixo da tabela. A comparação entre obras fica em Ranking de obras.
+- **Equipe e obras:** antes do primeiro cadastro, o administrador pode colar a escala local com data de início e várias partes por técnico.
+- **Ranking por TST:** a tabela e o gráfico agrupam as obras por técnico. Os percentuais individuais e geral consideram apenas resultados confirmados.
+- **Conferência:** o painel reconhece mais nomes de listas, mostra a identificação da inspeção e destaca em vermelho o Farol vencido abaixo de 90%.
+- **Ranking:** abra o Ranking por TST pelo Ranking das obras. Administradores também podem abrir Equipe e obras por ali.
+- **Ranking por TST:** ao atualizar o ano manualmente, o Performance SST também relê os relatórios já baixados.
 
 ## 0.4.0 — 29/12/2026
 

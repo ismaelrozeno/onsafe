@@ -51,7 +51,7 @@ REGRAS = [
     ("Farol Segurança (90%)", FAROL, (
         "LV - FAROL – SAÚDE E SEGURANÇA NO TRABALHO", "Farol de Segurança do Trabalho",
         "Farol de Segurança do Trabalho - 90%", "LV - Farol de Segurança do Trabalho",
-        "LV - Farol Segurança do Trabalho")),
+        "LV - Farol Segurança do Trabalho", "LV Farol Saúde e Segurança do Trabalho", "Farol Segurança")),
     ("Farol Meio Ambiente (90%)", FAROL, (
         "2026 - LV FAROL MEIO AMBIENTE", "Farol de Meio Ambiente", "Farol de Meio Ambiente - 90%",
         "LV - Farol de Meio Ambiente")),
@@ -70,6 +70,18 @@ def chave(texto: str | None) -> str:
 
 
 LISTAS = {chave(s): i for i, (nome, _, listas) in enumerate(REGRAS) for s in (nome, *listas)}
+
+
+def _base(s):
+    return re.sub(r"^(?:LVS? )?(?:RISCOS? CRITICOS? )?", "", chave(s))
+
+
+ALIAS = {_base(s): k for s, k in LISTAS.items()}
+
+
+def percentual(colunas):
+    validos = [s for itens in colunas for _, s, _ in itens if s in ("OK", "Outro", "Atraso", "Pendente")]
+    return validos.count("OK") / len(validos) if validos else None
 
 
 def intervalo(d: date, modo: str) -> tuple[date, date]:
@@ -110,7 +122,7 @@ def _prazo(dia: date, w: int) -> date:
 
 def avaliar(visitas: list[tuple], a: date, b: date, hoje: date, escala: list[tuple]):
     """Devolve (linhas, revisar).
-    linhas:  uma por obra e técnico: (obra, nome, colunas, taxa). colunas = uma lista por regra, com
+    linhas:  uma por técnico: (obras, nome, colunas, taxa). colunas = uma lista por regra, com
              (prazo, situação, visitas). taxa = entregas no prazo ÷ prazos que já venceram; None = sem visita que valha.
     revisar: listas da agenda em visitas de obra sem responsável na data.
 
@@ -124,14 +136,14 @@ def avaliar(visitas: list[tuple], a: date, b: date, hoje: date, escala: list[tup
             por_obra.setdefault((obra, nome, executor), []).append((ini, fim, listas))
     eventos: dict[tuple, list] = {}
     revisar = []
-    for ds, codigo, grupo, tecnico, vid, setor, conf, nao, insuf in visitas:
+    for ds, codigo, grupo, tecnico, vid, setor, conf, nao, insuf in dict.fromkeys(visitas):
         dia = date.fromisoformat(ds)
-        k = LISTAS.get(chave(setor))
+        k = ALIAS.get(_base(setor))
         if k is None or dia > hoje:
             continue  # as outras listas da OnSafety (andaimes, escavação...) não fazem parte da agenda
         prazo = _prazo(dia, REGRAS[k][1])
-        texto = f"{dia:%d/%m/%Y} · {codigo} · {tecnico or 'sem executor'}"
-        obra = next((o for (o, _, _), vs in por_obra.items() if corresponde(o, codigo, grupo)
+        texto = f"{dia:%d/%m/%Y} · {codigo} · {tecnico or 'sem executor'} · Inspeção {vid}"
+        obra = next((o for (o, _, executor), vs in por_obra.items() if executor and corresponde(o, codigo, grupo)
                      and any(i <= prazo <= f and m & (1 << k) for i, f, m in vs)), None)
         if obra is None:
             if a <= prazo <= b:
@@ -141,29 +153,35 @@ def avaliar(visitas: list[tuple], a: date, b: date, hoje: date, escala: list[tup
         vale = total > 0 and (REGRAS[k][1] != FAROL or conf * 100 >= total * META_FAROL)
         if not vale:
             texto += f" · abaixo de {META_FAROL}%" if total else " · sem nenhum item respondido"
-        eventos.setdefault((obra, k, prazo), []).append((dia, chave(tecnico), vale, texto))
+        abaixo = REGRAS[k][1] == FAROL and total > 0 and not vale
+        eventos.setdefault((obra, k, prazo), []).append((dia, chave(tecnico), vale, abaixo, texto))
 
-    linhas = []
+    grupos = {}
     for (obra, nome, executor), vigencias in por_obra.items():
         quem = chave(executor)
-        colunas = [[] for _ in REGRAS]
+        if not quem:
+            revisar.append(f"Obra {obra} · sem responsável definido")
+            continue
+        obras, colunas = grupos.setdefault(nome, ([], [[] for _ in REGRAS]))
+        obras.append(obra)
         for j in range((b - a).days + 1):
             p = a + timedelta(days=j)
             for k, (_, w, _) in enumerate(REGRAS):
                 if _prazo(p, w) != p or not any(i <= p <= f and m & (1 << k) for i, f, m in vigencias):
                     continue
                 ev = eventos.get((obra, k, p), [])
-                dele = [d for d, t, vale, _ in ev if vale and quem and (t + " ").startswith(quem + " ")]
+                dele = [d for d, t, vale, _, _ in ev if vale and (t + " ").startswith(quem + " ")]
                 if dele:
                     sit = "OK" if min(dele) <= p else "Atraso"
                 elif p > hoje:
                     sit = "Futuro"
-                elif any(vale and t for _, t, vale, _ in ev):
+                elif any(vale and t for _, t, vale, _, _ in ev):
                     sit = "Outro"
+                elif p < hoje and ev and all(e[3] for e in ev):
+                    sit = "Pendente"
                 else:
                     sit = "Hoje" if p == hoje else "Rever"
-                colunas[k].append((p, sit, [e[-1] for e in ev]))
-        valem = [s for itens in colunas for p, s, _ in itens if p <= hoje and s != "Hoje"]
-        taxa = None if set(valem) <= {"Rever"} else valem.count("OK") / len(valem)
-        linhas.append((obra, nome, colunas, taxa))
+                colunas[k].append((p, sit, [f"Obra {obra}", *dict.fromkeys(e[-1] for e in ev)]))
+    linhas = [(", ".join(obras), nome, colunas, percentual(colunas))
+              for nome, (obras, colunas) in grupos.items()]
     return linhas, revisar

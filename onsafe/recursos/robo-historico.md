@@ -1,3 +1,6 @@
 # O que a IA do SESMT já mudou
 
 O Prumo escreve aqui, sozinho, cada mudança publicada pela IA do SESMT. O time e a própria IA leem este arquivo.
+
+- **29/12/2026** · Pedido: C:/Users/DE0191842/Downloads/Prumo-Gestao-Atualizacoes (1).zip faça as atualizações conforme a ultima versão olicitação de atualização do Prumo Manter as funcionalidades existentes e realizar os seguintes ajustes na Agenda por TST: 1. Gestão de equipe e obras Permitir ao administrador cadastrar, editar, desativar e transferir técnicos, cadastrar novas obras, definir responsáveis, configurar as obrigações por obra e preservar o histórico mediante datas de início e término. 2. Responsáveis pelas obras Obra TST 171 Samuel 296 Camila 369 Jefferson 390 José Antonio 516 Débora 535CE Luzimar 535CF/53
+  Feito: Corrigi a abertura da prévia. Clique novamente em **Ver como ficou**. - A prévia agora abre diretamente no Ranking por TST. - O nome **Performance SST** aparece no menu e no painel. - A tabela e o gráfico seguem o visual do pacote enviado. O título externo da prévia ainda mostra Prumo porque é protegido. A conferência visual permanece pendente. A mudança só aparecerá no programa instalado após **Enviar para todos** e cada pessoa acessar **Atualizações → Instalar agora**.
