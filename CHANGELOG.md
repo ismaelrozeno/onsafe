@@ -5,6 +5,8 @@ O texto de "Próxima versão" vira as novidades da página Atualizações do pro
 
 ## Próxima versão
 
+## 0.3.5 — 29/12/2026
+
 ### Melhorias
 
 - **Nome novo**: o programa agora se chama Prumo, um nome provisório. Seus dados, sua conta e suas configurações continuam os mesmos.
