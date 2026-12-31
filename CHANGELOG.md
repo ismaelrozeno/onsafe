@@ -5,6 +5,8 @@ O texto de "Próxima versão" vira as novidades da página Atualizações do pro
 
 ## Próxima versão
 
+## 0.5.0 — 31/12/2026
+
 ### Correções
 
 - **Leitura da OnSafety consertada:** em 30/12 a OnSafety atualizou o site e a leitura parou em todos os computadores. Agora o programa descobre sozinho o nome novo dos campos, então esse tipo de mudança não para mais a leitura.
