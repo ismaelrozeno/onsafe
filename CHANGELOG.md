@@ -5,6 +5,25 @@ O texto de "Próxima versão" vira as novidades da página Atualizações do pro
 
 ## Próxima versão
 
+## 0.5.0 — 31/12/2026
+
+### Correções
+
+- **Leitura da OnSafety consertada:** em 30/12 a OnSafety atualizou o site e a leitura parou em todos os computadores. Agora o programa descobre sozinho o nome novo dos campos, então esse tipo de mudança não para mais a leitura.
+- **Aviso mais claro:** se a OnSafety mudar a tela de um jeito que o programa não reconheça, a mensagem diz isso, em vez de culpar a internet. Quando a leitura falha, o rodapé mostra de quando são os números.
+
+### Novidades
+
+- **Nome novo:** o programa agora se chama Performance SST. Os seus dados, a conta e o login continuam os mesmos.
+- **Ranking por TST:** a antiga Agenda por TST virou o Ranking, com uma linha por técnico, todas as obras dele juntas e o gráfico embaixo. A comparação entre obras fica em Ranking de obras.
+- **Taxa no prazo:** conta só resultados confirmados (no prazo, com atraso ou feito por outra pessoa). O que está em "Rever" não entra na conta.
+- **Equipe e obras:** antes do primeiro cadastro, o administrador pode colar a escala inteira de uma vez.
+
+### Melhorias
+
+- **Conferência:** mais nomes de listas são reconhecidos, e cada visita mostra o número da inspeção.
+- **Atualizar no modo Ano:** agora também lê de novo os relatórios já baixados. Pode demorar.
+
 ## 0.4.0 — 29/12/2026
 
 - **Agenda por TST**: página nova que mostra, por técnico, o que foi entregue no prazo, com atraso ou por outra pessoa. Dá para ver por dia, semana, mês ou ano, e clicar numa célula para conferir as visitas.

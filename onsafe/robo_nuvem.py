@@ -1,7 +1,7 @@
 """
 A parte da nuvem da IA do SESMT: buscar o código, enviar uma mudança, acompanhar e desfazer.
 
-O programa só mostra o login do Prumo (o mesmo de sempre). Quem tem a chave do GitHub é a função "robo", na nuvem
+O programa só mostra o login do Performance SST (o mesmo de sempre). Quem tem a chave do GitHub é a função "robo", na nuvem
 (banco/funcoes/robo/index.ts): ela confere se a conta é de administrador antes de cada pedido.
 
 Quem usa é o robo.py:
@@ -24,7 +24,7 @@ from pathlib import Path, PurePosixPath
 from onsafe import nuvem
 from onsafe.nuvem import ErroNuvem
 
-DESLIGADO = "A IA do SESMT ainda não está ligada na nuvem do Prumo. Avise quem cuida do programa."
+DESLIGADO = "A IA do SESMT ainda não está ligada na nuvem do Performance SST. Avise quem cuida do programa."
 MAX_CODIGO = 60_000_000  # bytes: o código tem menos de 1 MB; muito acima disso, algo veio errado
 
 
@@ -36,7 +36,7 @@ def _chamar(sessao, **pedido):
     import requests
 
     if sessao is None:
-        raise ErroNuvem("Entre na sua conta do Prumo para usar a IA do SESMT.")
+        raise ErroNuvem("Entre na sua conta do Performance SST para usar a IA do SESMT.")
     try:
         r = requests.post(f"{nuvem.URL}/functions/v1/robo", json=pedido, timeout=90,
                           headers={"apikey": nuvem.ANON, "Authorization": f"Bearer {sessao.token()}"})
@@ -49,7 +49,7 @@ def _chamar(sessao, **pedido):
     except (ValueError, AttributeError):
         frase = None
     if frase:
-        raise (SemResposta if r.status_code == 500 else ErroNuvem)(frase.replace("OnSafe ", "Prumo "))  # nome antigo
+        raise (SemResposta if r.status_code == 500 else ErroNuvem)(nuvem._nome_novo(frase))  # nome antigo
     if r.status_code == 404:  # a função ainda não foi instalada na nuvem
         raise ErroNuvem(DESLIGADO)
     if r.status_code == 401:
@@ -120,7 +120,7 @@ def desfazer(sessao, envio: str) -> str:
 
 def _banco(sessao, funcao: str, **dados):
     if sessao is None:
-        raise ErroNuvem("Entre na sua conta do Prumo para usar a IA do SESMT.")
+        raise ErroNuvem("Entre na sua conta do Performance SST para usar a IA do SESMT.")
     return nuvem._pedir("POST", f"/rest/v1/rpc/{funcao}", sessao.token(), json=dados)
 
 

@@ -51,7 +51,7 @@ def deduzir(con, hoje: date | None = None) -> list[tuple[str, str]]:
     return sorted(saida, key=lambda x: _ordem(x[0]))
 
 
-def preparar(con):
+def preparar(con, escala_inicial=None, inicio=date.min):
     """Cria o cadastro deste computador, já com a dedução, na primeira vez. Depois não muda nada."""
     if existe(con):
         return
@@ -65,6 +65,23 @@ def preparar(con):
         con.execute("""CREATE TABLE df_vinculo (id INTEGER PRIMARY KEY, obra TEXT NOT NULL,
                        tst INTEGER NOT NULL REFERENCES df_tst(id), ini TEXT NOT NULL, fim TEXT NOT NULL,
                        mask INTEGER NOT NULL)""")
+        if escala_inicial is not None:
+            for linha in escala_inicial.strip().splitlines():
+                if not linha.strip():
+                    continue
+                partes = linha.split(maxsplit=1)
+                if len(partes) != 2:
+                    raise ValueError("Informe a obra e o nome em cada linha.")
+                codigos, nome = partes
+                nome = " ".join(nome.split())
+                if not con.execute("SELECT 1 FROM df_tst WHERE nome = ?", (nome,)).fetchone():
+                    cadastrar(con, "tst", nome)
+                for codigo in codigos.split("/"):
+                    obra = cadastrar(con, "obra", codigo)
+                    vincular(con, obra, nome, inicio, date.max, TODAS)
+            if not escala_inicial.strip():
+                raise ValueError("Cole a lista de obras e responsáveis.")
+            return
         for obra, nome in deduzir(con):
             con.execute("INSERT INTO df_obra (cod) VALUES (?)", (obra,))
             if nome:
@@ -88,7 +105,8 @@ def escala(con) -> list[tuple]:
 
 def corresponde(obra: str, codigo: str | None, grupo: str | None) -> bool:
     """O número ("535") vale para todas as partes; com letra ("535CE") vale só para aquela parte."""
-    return obra in (codigo, grupo)
+    parte = re.sub(r"[^A-Z0-9]", "", (codigo or "").upper())
+    return obra == parte or (obra.isdigit() and (obra == grupo or re.fullmatch(obra + "[A-Z]*", parte) is not None))
 
 
 def conflito(a: str, b: str) -> bool:

@@ -8,7 +8,7 @@ Passo a passo:
      não é baixado de novo (o arquivo fica em %LOCALAPPDATA%\\OnSafe\\coletas), menos o das visitas dos últimos
      dois dias, que ainda pode mudar, e o do período aberto na Agenda por TST;
   3. grava as visitas no banco, recalcula as notas e devolve o painel (banco.exportar_painel);
-  4. se a pessoa entrou na nuvem (sessao), manda tudo para o Supabase do Prumo.
+  4. se a pessoa entrou na nuvem (sessao), manda tudo para o Supabase do Performance SST.
      Se a nuvem falhar, a coleta NÃO se perde: o painel volta com a frase em painel["aviso_nuvem"].
 
 Roda numa thread separada da tela: por isso aqui não tem nada de tkinter. A tela fica sabendo do
@@ -28,7 +28,7 @@ from tempfile import TemporaryDirectory
 from zipfile import BadZipFile
 
 from onsafe import banco
-from onsafe.coletor import ErroOnSafety, LeituraCancelada, SessaoOnSafety
+from onsafe.coletor import ErroOnSafety, LeituraCancelada, SessaoOnSafety, TelaMudou
 from onsafe.leitor_auditoria import ler_auditoria
 from onsafe.rotina import segunda_da_semana
 
@@ -95,7 +95,7 @@ def _frase_navegador(erro: str) -> str:
     if "timeout" in texto:
         return "A OnSafety demorou demais para responder. Confira a internet e tente de novo."
     if "executable" in texto or "msedge" in texto:
-        return "Não consegui abrir o Microsoft Edge, que o Prumo usa para ler a OnSafety."
+        return "Não consegui abrir o Microsoft Edge, que o Performance SST usa para ler a OnSafety."
     return "A OnSafety não respondeu como esperado. Tente de novo em alguns minutos."
 
 
@@ -200,6 +200,8 @@ def atualizar(semana: date, progresso: Progresso | None = None, sessao=None, *,
                                     novo.replace(arq)
                             else:
                                 a = ler_auditoria(arq)
+                        except TelaMudou:
+                            raise  # vale para todas as visitas: não adianta tentar as outras
                         except ErroOnSafety as e:
                             # problema só nesta visita (ex.: relatório vazio): anota e segue para a próxima
                             avisos.append(f"Obra {codigo}, visita de {v.inicio:%d/%m %H:%M}: {e}")

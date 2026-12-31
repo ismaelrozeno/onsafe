@@ -1,5 +1,5 @@
 """
-Prévia da IA do SESMT: abre o Prumo ALTERADO (a cópia) sem tocar em nada real.
+Prévia da IA do SESMT: abre o Performance SST ALTERADO (a cópia) sem tocar em nada real.
 
 --previa <pasta>                    abre a janela para a pessoa ver como ficou
 --previa-conferir <pasta> <saída>   passa por todas as telas no claro e no escuro e escreve os erros em <saída>
@@ -143,7 +143,7 @@ def abrir(pasta: str, saida: str | None = None):
             app.destroy()
         else:
             app = Janela()
-            app.title("Prumo · PRÉVIA (nada aqui é de verdade)")
+            app.title("Performance SST · PRÉVIA (nada aqui é de verdade)")
             app.mainloop()
     except Exception:  # noqa: BLE001
         erros.append(traceback.format_exc())
@@ -155,5 +155,5 @@ def abrir(pasta: str, saida: str | None = None):
         from tkinter import Tk, messagebox
         r = Tk()
         r.withdraw()
-        messagebox.showerror("Prumo", "A prévia não conseguiu abrir.\n\n" + erros[-1][-600:])
+        messagebox.showerror("Performance SST", "A prévia não conseguiu abrir.\n\n" + erros[-1][-600:])
         r.destroy()

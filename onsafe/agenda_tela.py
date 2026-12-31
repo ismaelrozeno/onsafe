@@ -30,7 +30,7 @@ from onsafe.telas import (
 DIAS = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]
 EXPLICA = {"OK": "feita no prazo", "Atraso": "feita depois do prazo", "Outro": "feita por outra pessoa",
            "Rever": "sem visita que comprove", "Hoje": "vence hoje", "Futuro": "o prazo ainda não chegou"}
-X0, W_NOME, W_TAXA, TOPO, ALTURA = 14, 168, 72, 54, 42  # medidas da tabela
+X0, W_NOME, W_TAXA, TOPO, ALTURA = 12, 216, 82, 106, 38
 
 
 def nome_curto(nome: str) -> str:
@@ -39,7 +39,7 @@ def nome_curto(nome: str) -> str:
 
 
 class PaginaAgenda(Pagina):
-    titulo = "Agenda por TST"
+    titulo = "Ranking por TST"
 
     def __init__(self, mestre, app):
         super().__init__(mestre, app)
@@ -47,7 +47,7 @@ class PaginaAgenda(Pagina):
         self.linhas, self.revisar = [], []
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(0, weight=1)
-        placa = T.Placa(self, "Entregas no prazo · técnico × lista", T.SEG, "clique numa célula para ver as visitas")
+        placa = T.Placa(self)
         placa.grid(row=0, column=0, sticky="nsew")
         barra = ctk.CTkFrame(placa, fg_color="transparent")
         barra.pack(fill="x", padx=16, pady=(10, 2))
@@ -57,17 +57,25 @@ class PaginaAgenda(Pagina):
             selected_hover_color=T.REALCE, text_color=T.TINTA)
         self.periodos.set(self.modo)
         self.periodos.pack(side="left")
+        for texto, passo in (("<", -1), ("Hoje", 0), (">", 1)):
+            T.botao(barra, texto, lambda n=passo: self._andar(n), width=52 if passo == 0 else 32,
+                    height=32).pack(side="left", padx=(4, 0))
         self.bt_revisar = T.botao(barra, "Revisão", self._revisao, height=32, width=110)
         self.bt_revisar.pack(side="right")
         self.desde = T.rotulo(barra, "", T.FRACO, 12)
         self.desde.pack(side="left", padx=12)
         self.bt_equipe = T.botao(barra, "Equipe e obras", lambda: DialogoEquipe(self), height=32, width=130)
+        self.bt_escala = T.botao(barra, "Colar escala", lambda: _Escala(self), height=32, width=110)
         corpo = ctk.CTkFrame(placa, fg_color="transparent")
         corpo.pack(fill="both", expand=True, padx=8, pady=(4, 8))
         self.cv = tk.Canvas(corpo, bg=T.CHAPA, highlightthickness=0)
         self.rolar = ctk.CTkScrollbar(corpo, command=self.cv.yview, fg_color=T.CHAPA, button_color=T.BORDA,
                                       button_hover_color=T.NA)
         self.cv.configure(yscrollcommand=self.rolar.set)
+        horizontal = ctk.CTkScrollbar(corpo, orientation="horizontal", command=self.cv.xview,
+                                      fg_color=T.CHAPA, button_color=T.BORDA, button_hover_color=T.NA)
+        horizontal.pack(side="bottom", fill="x")
+        self.cv.configure(xscrollcommand=horizontal.set)
         self.rolar.pack(side="right", fill="y")
         self.cv.pack(side="left", fill="both", expand=True)
         self.cv.bind("<Configure>", lambda e: self._desenhar())
@@ -81,11 +89,6 @@ class PaginaAgenda(Pagina):
 
     def cabecalho(self, frame):
         self._botao_coletar(frame)
-        nav = ctk.CTkFrame(frame, fg_color="transparent")
-        nav.pack(side="right", padx=(12, 0))
-        T.botao(nav, "◀", lambda: self._andar(-1), width=36).pack(side="left")
-        T.botao(nav, "Hoje", lambda: self._andar(0), width=60).pack(side="left", padx=4)
-        T.botao(nav, "▶", lambda: self._andar(1), width=36).pack(side="left")
         a, b = A.intervalo(self.ref, self.modo)
         hoje = date.today()
         estado = "fechado" if b < hoje else "aberto" if a <= hoje else "ainda não começou"
@@ -96,10 +99,10 @@ class PaginaAgenda(Pagina):
         bloco_direita(frame, *textos[self.modo])
 
     def legenda(self, frame):
-        for cor, t in ((T.SEG, "no prazo"), (T.ATEN, "com atraso ou só em parte"), (T.OBRIG, "outra pessoa fez"),
-                       (T.LINHA, "rever: sem visita que comprove")):
+        for cor, t in ((T.SEG, "no prazo"), (T.ATEN, "atraso"),
+                       (T.OBRIG, "outro técnico"), (T.LINHA, "sem dados ou em aberto")):
             item_legenda(frame, None, t, cor)
-        T.rotulo(frame, "a taxa conta os prazos até hoje", T.FRACO, 11).pack(side="right")
+        T.rotulo(frame, "Só entram na taxa os resultados confirmados", T.FRACO, 11).pack(side="right")
 
     def _periodo(self, modo: str):
         self.modo = modo
@@ -112,9 +115,9 @@ class PaginaAgenda(Pagina):
 
     def para_ler(self) -> tuple[date, tuple[date, date], bool]:
         """O que o botão Atualizar busca: (dia que diz a semana e o mês das notas, período, ler de novo?).
-        O ano só busca o que falta: ler tudo de novo levaria muito tempo."""
+        A consulta manual relê o período inteiro, inclusive no modo Ano."""
         a, b = A.intervalo(self.ref, self.modo)
-        return a.replace(day=7) if self.modo == "Mês" else self.ref, (a, b), self.modo != "Ano"
+        return a.replace(day=7) if self.modo == "Mês" else self.ref, (a, b), True
 
     def atualizar(self):
         if self.app.e_admin():
@@ -123,6 +126,10 @@ class PaginaAgenda(Pagina):
             self.bt_equipe.pack_forget()
         a, b = A.intervalo(self.ref, self.modo)
         with closing(banco.conectar()) as con:
+            if self.app.e_admin() and not gestao.existe(con):
+                self.bt_escala.pack(side="right", padx=(0, 8))
+            else:
+                self.bt_escala.pack_forget()
             inicio = A.comeco(con, a, b)
             self.linhas, self.revisar = A.avaliar(A.ler(con, inicio, b), inicio, b, date.today(), gestao.escala(con))
         self.desde.configure(text=f"conta desde {inicio:%d/%m}, a primeira visita lida" if inicio > a else "")
@@ -132,7 +139,7 @@ class PaginaAgenda(Pagina):
 
     # ── desenho ──
     def _largura_coluna(self) -> float:
-        larg = max(self.cv.winfo_width() / T.ESCALA, 860)
+        larg = max(self.cv.winfo_width() / T.ESCALA, 1000)
         return (larg - X0 * 2 - W_NOME - W_TAXA) / len(A.REGRAS)
 
     def _desenhar(self):
@@ -144,32 +151,46 @@ class PaginaAgenda(Pagina):
         def txt(x, y, s, cor=T.TINTA, tam=12.5, peso="normal", anc="center", **kw):
             cv.create_text(x, y, text=s, fill=cor, font=T.fonte_tk(tam, peso), anchor=anc, justify="center", **kw)
 
-        txt(X0 + 4, TOPO / 2, "Técnico", peso="semi", anc="w")
+        txt(X0 + 8, 26, "Cumprimento da agenda por TST", tam=22, peso="bold", anc="w")
+        txt(fim - 12, 26, f"{NOME_APP}    /    REGIONAL DF", T.letra(T.OBRIG), 15, "bold", "e")
+        cv.create_rectangle(X0, 52, fim, TOPO, fill=T.OBRIG, outline="")
+        txt(X0 + 12, 79, "TST", "white", 14, "bold", "w")
+        txt(X0 + 164, 79, "Obra", "white", 13, "bold")
         for k, t in enumerate(A.TITULOS):
-            txt(X0 + W_NOME + w * (k + .5), TOPO / 2, t, tam=10.5, peso="semi")
-        txt(fim - W_TAXA / 2, TOPO / 2, "No prazo", tam=11.5, peso="semi")
-        cv.create_line(X0, TOPO, fim, TOPO, fill=T.TINTA, width=2 * S)
+            txt(X0 + W_NOME + w * (k + .5), 79, t, "white", 11, "bold")
+        txt(fim - W_TAXA / 2, 79, "No prazo", "white", 11.5, "bold")
         for r, (obra, nome, colunas, taxa) in enumerate(self.linhas):
             y = TOPO + ALTURA * (r + .5)
-            sem = nome == gestao.SEM_TECNICO
-            txt(X0 + 4, y - 8, nome_curto(nome), T.FRACO if sem else T.TINTA, 13.5, "semi", "w")
-            txt(X0 + 4, y + 9, f"obra {obra}", T.FRACO, 11, anc="w")
+            if r % 2 == 0:
+                cv.create_rectangle(X0, y - ALTURA / 2, fim, y + ALTURA / 2, fill=T.HOVER, outline="")
+            curto = nome_curto(nome)
+            txt(X0 + 12, y, curto if len(curto) <= 13 else curto[:12] + "…", T.TINTA, 13, "bold", "w")
+            txt(X0 + 164, y, obra if len(obra) <= 13 else obra[:10] + "…", T.FRACO, 11)
             for k, itens in enumerate(colunas):
-                self._celula_desenho(txt, X0 + W_NOME + w * (k + .5), y, itens, min(56, w - 6))
+                self._celula_desenho(txt, X0 + W_NOME + w * (k + .5), y, itens, min(68, w - 6))
             txt(fim - W_TAXA / 2, y, "—" if taxa is None else f"{taxa:.0%}", T.NA if taxa is None else T.TINTA, 15,
                 "semi")
             cv.create_line(X0, y + ALTURA / 2, fim, y + ALTURA / 2, fill=T.LINHA)
         y = TOPO + ALTURA * len(self.linhas) + 32
-        txt(X0 + 4, y, "Entregas no prazo por responsável", tam=15, peso="semi", anc="w")
-        y += 26
+        txt(X0 + 10, y, "OK = no prazo     Atraso = após o prazo     Outro = outro executor     "
+            "Rever = sem comprovação     Hoje = em aberto     — = sem avaliação", T.FRACO, 12, anc="w")
+        y += 40
+        txt(X0 + 10, y, "Entregas no prazo por responsável", tam=18, peso="bold", anc="w")
+        geral = A.percentual(col for _, _, cols, _ in self.linhas for col in cols)
+        txt(fim - 8, y, "Geral —" if geral is None else f"Geral {geral:.1%}".replace(".", ","),
+            tam=15, peso="semi", anc="e")
+        y += 36
         for obra, nome, _, taxa in self.linhas:
-            txt(X0 + 4, y, f"{nome_curto(nome)} · {obra}", tam=11.5, anc="w")
-            ini, larg = X0 + W_NOME + 36, fim - W_TAXA - X0 - W_NOME - 36
+            txt(X0 + 10, y, nome_curto(nome)[:22], tam=13, peso="bold", anc="w")
+            ini, larg = X0 + W_NOME, fim - W_TAXA - X0 - W_NOME
             cv.create_rectangle(ini, y - 6, ini + larg, y + 6, fill=T.LINHA, outline="")
             if taxa:
                 cv.create_rectangle(ini, y - 6, ini + larg * taxa, y + 6, fill=T.SEG, outline="")
             txt(fim - W_TAXA / 2, y, "—" if taxa is None else f"{taxa:.1%}".replace(".", ","), tam=12, peso="semi")
-            y += 24
+            y += 27
+        txt(X0 + 10, y + 8, "Clique em uma obrigação para conferir as visitas e os executores.",
+            T.FRACO, 13, anc="w")
+        y += 28
         cv.scale("all", 0, 0, S, S)
         cv.configure(scrollregion=(0, 0, fim * S, (y + 4) * S))
 
@@ -179,14 +200,16 @@ class PaginaAgenda(Pagina):
             sits = [s for s in sits if s != "Hoje"] or ["Hoje"]
         if not sits:
             return txt(x, y, "—", T.NA)
+        confirmadas = [s for s in sits if s not in ("Rever", "Hoje")]
+        sits = confirmadas or [sits[0]]
         ok = sits.count("OK")
         texto = sits[0] if len(sits) == 1 else f"{ok}/{len(sits)}"
         if ok == len(sits):
             fundo, letra = T.SEG, "white"
-        elif texto == "Outro":
-            fundo, letra = T.OBRIG, "white"
-        elif texto == "Atraso" or ok:
+        elif "Atraso" in sits:
             fundo, letra = T.ATEN, T.ESCURO
+        elif "Outro" in sits:
+            fundo, letra = T.OBRIG, "white"
         elif texto == "Hoje":
             fundo, letra = T.CHAPA, T.TINTA
         else:
@@ -225,7 +248,7 @@ class PaginaAgenda(Pagina):
 
 
 class _Dialogo(ctk.CTkToplevel):
-    """O começo igual das janelinhas daqui: placa com faixa, Esc fecha, ícone do Prumo."""
+    """O começo igual das janelinhas daqui: placa com faixa, Esc fecha, ícone do Performance SST."""
 
     def __init__(self, dono, app, titulo: str, cor=None):
         super().__init__(dono, fg_color=T.PAREDE)
@@ -249,6 +272,36 @@ class _Dialogo(ctk.CTkToplevel):
                 (foco or self).focus_set()
                 self.grab_set()
         self.after(120, focar)
+
+
+class _Escala(_Dialogo):
+    def __init__(self, pagina):
+        super().__init__(pagina.app, pagina.app, "Escala inicial")
+        self.pagina = pagina
+        T.rotulo(self.corpo, "Cole uma obra e um nome por linha, sem cabeçalho. Separe partes com /.",
+                 T.TINTA, 13).pack(anchor="w")
+        self.lista = ctk.CTkTextbox(self.corpo, height=240, font=T.fonte(14), fg_color=T.CAMPO, text_color=T.TINTA)
+        self.lista.pack(fill="x", pady=10)
+        T.rotulo(self.corpo, "Início das 12 obrigações neste computador", T.FRACO, 13).pack(anchor="w")
+        self.inicio = T.campo(self.corpo, width=130)
+        self.inicio.insert(0, "01/12/2026")
+        self.inicio.pack(side="left")
+        T.botao(self.corpo, "Salvar escala", self._salvar, "primario").pack(side="right")
+        self._pronto(self.lista)
+
+    def _salvar(self):
+        if not self.app.e_admin():
+            return
+        try:
+            with closing(banco.conectar()) as con:
+                if gestao.existe(con):
+                    raise ValueError("Já existe uma escala. Use Equipe e obras para ajustar os vínculos.")
+                gestao.preparar(con, self.lista.get("1.0", "end"), gestao.ler_data(self.inicio.get()))
+        except (ValueError, sqlite3.Error) as erro:
+            messagebox.showwarning(NOME_APP, str(erro), parent=self)
+            return
+        self.destroy()
+        self.pagina.atualizar()
 
 
 class DialogoTexto(_Dialogo):

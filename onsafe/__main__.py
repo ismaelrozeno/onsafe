@@ -1,6 +1,6 @@
 """Ponto de entrada: `python -m onsafe` ou o OnSafe.exe instalado.
 
---minimizado: abre escondido perto do relógio (é assim que o Windows abre o Prumo ao ligar o computador).
+--minimizado: abre escondido perto do relógio (é assim que o Windows abre o Performance SST ao ligar o computador).
 """
 
 import sys
@@ -10,7 +10,7 @@ from onsafe.comum import criar_mutex, ja_esta_aberto, pedir_para_mostrar, regist
 
 def iniciar():
     if len(sys.argv) > 2 and sys.argv[1] in ("--previa", "--previa-conferir"):
-        # a IA do SESMT mostrando ou conferindo uma cópia alterada: não mexe no Prumo que está aberto
+        # a IA do SESMT mostrando ou conferindo uma cópia alterada: não mexe no Performance SST que está aberto
         from onsafe import previa
         previa.abrir(sys.argv[2], sys.argv[3] if sys.argv[1] == "--previa-conferir" else None)
         return
@@ -22,7 +22,7 @@ def iniciar():
             from tkinter import Tk, messagebox
             r = Tk()
             r.withdraw()
-            messagebox.showinfo("Prumo", "O Prumo já está aberto neste computador.")
+            messagebox.showinfo("Performance SST", "O Performance SST já está aberto neste computador.")
             r.destroy()
         except Exception:  # noqa: BLE001
             pass
@@ -37,7 +37,7 @@ def iniciar():
             from tkinter import Tk, messagebox
             r = Tk()
             r.withdraw()
-            messagebox.showerror("Prumo", f"O Prumo não conseguiu abrir.\n\nO erro foi anotado em:\n{caminho}")
+            messagebox.showerror("Performance SST", f"O Performance SST não conseguiu abrir.\n\nO erro foi anotado em:\n{caminho}")
             r.destroy()
         except Exception:  # noqa: BLE001
             pass

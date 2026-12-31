@@ -10,7 +10,7 @@ Regras de segurança deste módulo:
 - nunca clica em salvar, excluir, enviar ou "Enviar último relatório para encarregados".
 
 Tudo acontece ESCONDIDO (navegador sem janela), como a busca de terceirizados no Autodoc do Gestão DP.
-O login é pedido dentro do próprio Prumo (tela de Configurações): o e-mail e a senha da OnSafety ficam
+O login é pedido dentro do próprio Performance SST (tela de Configurações): o e-mail e a senha da OnSafety ficam
 no Gerenciador de Credenciais do Windows (nunca num arquivo) e o coletor preenche o login sozinho.
 O perfil do navegador (pasta %LOCALAPPDATA%\\OnSafe\\navegador) guarda a sessão entre uma coleta e outra.
 
@@ -39,7 +39,17 @@ from playwright.sync_api import Page, sync_playwright
 
 BASE = "https://app.onsafety.com.br"
 TELA_AUDITORIA = BASE + "/paginas/filtros/FiltroRelatorioDetalheChecklist.xhtml"
-F = "j_idt169"  # prefixo que o JSF dá aos campos do formulário de filtros
+# O site dá um nome automático ao formulário de filtros (ex.: "j_idt169"), que MUDA quando eles atualizam o site.
+# Em 30/12/2026 virou "j_idt187" e a leitura parou em todos os computadores, porque o nome estava fixo aqui.
+# Por isso o nome nunca fica escrito no código: é descoberto na página, pelos campos que o formulário tem.
+CAMPOS = ("obra", "historicos", "imagem", "formato")
+_ACHAR_FORMULARIO = """campos => {
+  for (const e of document.querySelectorAll('[id$=":historicos"]')) {
+    const f = e.id.slice(0, -":historicos".length);
+    if (campos.every(c => document.getElementById(f + ":" + c + "_input"))) return f;
+  }
+  return null;
+}"""
 PERFIL = Path(os.environ.get("LOCALAPPDATA", ".")) / "OnSafe" / "navegador"
 # Só para os testes da equipe: endereço de uma janela já aberta e logada (variável ONSAFE_CDP).
 # O programa instalado NUNCA usa isso: sem a variável, ele abre o próprio navegador escondido.
@@ -49,6 +59,16 @@ ALVO_COFRE = "OnSafe:onsafety"  # nome do login da OnSafety no Gerenciador de Cr
 
 class ErroOnSafety(Exception):
     """Erro com mensagem já pronta para mostrar ao usuário."""
+
+
+class TelaMudou(ErroOnSafety):
+    """A OnSafety trocou a tela de relatórios. Tentar de novo não resolve: precisa de versão nova do programa.
+    Para a leitura inteira (não é problema de uma visita só)."""
+
+    def __init__(self, falta: str):
+        super().__init__("A OnSafety mudou a tela de relatórios e o programa ainda não reconhece a nova. Não é a sua "
+                         "internet nem a sua senha: avise a equipe do Performance SST.")
+        self.falta = falta  # o detalhe vai para o erros.log
 
 
 class LeituraCancelada(Exception):
@@ -79,7 +99,7 @@ def salvar_login(email: str, senha: str):
 
     win32cred.CredWrite({"Type": win32cred.CRED_TYPE_GENERIC, "TargetName": ALVO_COFRE, "UserName": email,
                          "CredentialBlob": senha, "Persist": win32cred.CRED_PERSIST_LOCAL_MACHINE,
-                         "Comment": "Prumo — login da OnSafety"}, 0)
+                         "Comment": "Performance SST — login da OnSafety"}, 0)
 
 
 def apagar_login():
@@ -156,6 +176,7 @@ class SessaoOnSafety:
         self._nav = None
         self._ctx = None
         self.aba: Page | None = None
+        self.form = ""  # nome do formulário de filtros nesta visita à página (ver _abrir_auditoria)
 
     def _conferir_parar(self):
         """Chamado entre um passo e outro e dentro das esperas. O navegador só pode ser usado pela thread dele,
@@ -238,7 +259,7 @@ class SessaoOnSafety:
             # verificação em 2 etapas: o site abre o campo do código
             if self.aba.is_visible("#mfaLoginCode"):
                 raise ErroOnSafety("Esta conta da OnSafety pede código de verificação (2 etapas). "
-                                   "Use uma conta sem essa verificação ou fale com a equipe do Prumo.")
+                                   "Use uma conta sem essa verificação ou fale com a equipe do Performance SST.")
             msg = self.aba.evaluate("() => [...document.querySelectorAll('.ui-growl-message')]"
                                     ".filter(e => e.offsetParent).map(e => e.innerText).join(' ')").strip()
             if msg:
@@ -252,7 +273,18 @@ class SessaoOnSafety:
     def _abrir_auditoria(self):
         self._conferir_parar()
         self.aba.goto(TELA_AUDITORIA, wait_until="domcontentloaded", timeout=60000)
-        self.aba.wait_for_selector(f"[id='{F}:historicos']", state="attached", timeout=30000)
+        fim = time.time() + 30
+        while not (forma := self.aba.evaluate(_ACHAR_FORMULARIO, list(CAMPOS))):
+            self._conferir_parar()
+            if "login.xhtml" in self.aba.url:
+                raise ErroOnSafety("A OnSafety encerrou a sessão no meio da leitura. Tente de novo.")
+            if time.time() > fim:
+                # página que nem terminou de abrir (site lento) não é "tela nova"
+                if self.aba.evaluate("() => document.readyState") == "loading":
+                    raise ErroOnSafety("A OnSafety demorou demais para responder. Confira a internet e tente de novo.")
+                raise TelaMudou(f"formulário de filtros não encontrado em {self.aba.url}")
+            self.aba.wait_for_timeout(500)
+        self.form = forma
         self.aba.wait_for_timeout(1200)
 
     def _escolher(self, campo: str, valor: str):
@@ -264,8 +296,10 @@ class SessaoOnSafety:
         de visitas da 171C. Por isso: escolhe, dispara o aviso e espera a RESPOSTA do servidor para esse
         campo (só esperar a fila do PrimeFaces não basta: às vezes o pedido sai depois da checagem)."""
         self._conferir_parar()
-        id_campo = f"{F}:{campo}"
+        id_campo = f"{self.form}:{campo}"
         widget = "Object.values(PrimeFaces.widgets).find(w => w && w.id === id)"
+        if not self.aba.evaluate(f"(id) => !!(window.PrimeFaces && {widget})", id_campo):
+            raise TelaMudou(f"o campo {campo} não responde mais como lista")
         avisa = self.aba.evaluate(
             f"(id) => {{ const w = {widget}; return !!(w.cfg.behaviors && w.cfg.behaviors.valueChange); }}", id_campo)
         if not avisa:  # campo sem aviso ao servidor (formato, imagem): só escolher já basta
@@ -290,7 +324,7 @@ class SessaoOnSafety:
 
     def _opcoes(self, campo: str) -> list[tuple[str, str]]:
         return self.aba.evaluate(
-            "id => [...document.getElementById(id).options].map(o => [o.value, o.text])", f"{F}:{campo}_input")
+            "id => [...document.getElementById(id).options].map(o => [o.value, o.text])", f"{self.form}:{campo}_input")
 
     # ── leituras ──
     def listar_obras(self) -> list[tuple[str, str]]:
@@ -313,7 +347,7 @@ class SessaoOnSafety:
         self._escolher("historicos", visita.id)
         self._escolher("imagem", "")       # "Não exibir imagens": com fotos o arquivo passa de 15 MB
         self._escolher("formato", "xlsx")
-        marcados = self.aba.evaluate(f"() => document.querySelectorAll(\"input[name='{F}:setores']:checked\").length")
+        marcados = self.aba.evaluate(f"() => document.querySelectorAll(\"input[name='{self.form}:setores']:checked\").length")
         if not marcados:
             raise ErroOnSafety("A OnSafety não marcou nenhum setor nessa visita; o relatório viria vazio.")
 

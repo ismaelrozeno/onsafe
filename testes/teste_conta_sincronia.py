@@ -71,7 +71,7 @@ confere("erro do banco em português passa direto",
         F(400, "P0001", "Você é o último administrador.", "/rest/v1/rpc/excluir_minha_conta")
         == "Você é o último administrador.")
 confere("42501 com frase nossa passa direto",
-        F(403, "42501", "Só o administrador do OnSafe libera contas.", "/rest") == "Só o administrador do Prumo "
+        F(403, "42501", "Só o administrador do OnSafe libera contas.", "/rest") == "Só o administrador do Performance SST "
         "libera contas.")
 confere("42501 da regra RLS vira 'sem acesso'",
         F(403, "42501", "new row violates row-level security policy", "/rest") == nuvem.SEM_ACESSO)

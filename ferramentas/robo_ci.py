@@ -160,7 +160,8 @@ def testes():
     if r.returncode:  # só erro de verdade (nome que não existe, sintaxe); estilo não barra ninguém
         raise Recusa("o código tem um erro de escrita.")
     # teste_nuvem_atualizacoes fica de fora: ele fala com a internet e com a versão já publicada
-    for nome in ("teste_coleta.py", "teste_conta_sincronia.py", "teste_agenda.py", "teste_gestao.py"):
+    for nome in ("teste_coleta.py", "teste_conta_sincronia.py", "teste_agenda.py", "teste_gestao.py",
+                 "teste_tela_onsafety.py"):
         r = subprocess.run([sys.executable, str(RAIZ / "testes" / nome)], cwd=RAIZ, capture_output=True, text=True,
                            encoding="utf-8", env={**os.environ, "PYTHONIOENCODING": "utf-8"})
         print(r.stdout[-3000:], r.stderr[-3000:])
@@ -236,7 +237,7 @@ def publicar_versao(pasta: Path = RAIZ / "instalador-pronto"):
 
     # 1) sobe tudo como rascunho: ninguém vê ainda, e é a parte que mais demora e falha
     gh("release", "create", f"v{v}", str(instalador), str(fixo), str(arq_json), str(antigo),
-       "--repo", repo, "--title", f"Prumo {v}", "--notes", notas, "--draft")
+       "--repo", repo, "--title", f"Performance SST {v}", "--notes", notas, "--draft")
     # 2) o código principal vira a versão nova; 3) o rascunho aparece para todos
     # Se o 3 falhar, o 2 volta atrás: o código guardado tem que ser sempre o que está no ar.
     try:

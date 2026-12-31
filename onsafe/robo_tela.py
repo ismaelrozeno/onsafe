@@ -67,7 +67,7 @@ class PainelRobo(ctk.CTkFrame):
         self.texto = None
         self.pack_propagate(False)
         self._montar()
-        conversa.seguir_envio(app.sessao)  # fechou o Prumo no meio da publicação: continua de onde parou
+        conversa.seguir_envio(app.sessao)  # fechou o Performance SST no meio da publicação: continua de onde parou
         self._olhar()
 
     # ── a moldura ──
@@ -164,7 +164,7 @@ class PainelRobo(ctk.CTkFrame):
     def _linha_conta(self):
         c = self.cv
         caiu = c.tipo_erro == "conta" and c.fase == "livre"
-        texto = ("Peça uma mudança no Prumo" if c.fase == "escolher" else
+        texto = ("Peça uma mudança no Performance SST" if c.fase == "escolher" else
                  f"Conectando o {c.novo.nome}" if c.fase in ("instalando", "entrando") else
                  "Conta desconectada" if caiu and not self.na_conta else f"Na sua conta do {c.prov.nome}")
         T.rotulo(self.conta, texto, T.FRACO, 12.5, height=28).pack(side="left")
@@ -299,12 +299,12 @@ class PainelRobo(ctk.CTkFrame):
     def _meio_escolher(self):
         self._titulo("Conecte a sua conta")
         self._frase(self.meio, "A IA do SESMT usa o seu próprio plano. Você entra na página da empresa, no navegador, e o "
-                    "Prumo não vê a sua senha.", larg=TEXTO, padx=6, pady=(0, 12))
+                    "Performance SST não vê a sua senha.", larg=TEXTO, padx=6, pady=(0, 12))
         for p in R.PROVEDORES.values():
             d = self._cartao(T.BORDA, p.nome, mestre=self.meio)
             self._instalado(d, p)
             self._largo(d, f"Conectar o {p.nome}", lambda k=p.chave: self.cv.conectar(k, self.app.sessao), "primario", True)
-        self._frase(self.meio, "O pedido e o código do Prumo vão para a empresa escolhida. Não escreva senha nem dado "
+        self._frase(self.meio, "O pedido e o código do Performance SST vão para a empresa escolhida. Não escreva senha nem dado "
                     "pessoal na conversa.", T.FRACO, 12, larg=TEXTO, padx=6, pady=(4, 0))
 
     def _meio_conectando(self):
@@ -319,7 +319,7 @@ class PainelRobo(ctk.CTkFrame):
                 self._vivos_meio.append((_Barra(lb.barra), lambda: c.fracao))
                 break
         if not entrando:
-            self._frase(self.meio, "Pode continuar usando o Prumo enquanto baixa.", T.FRACO, 12, larg=TEXTO, padx=6, pady=10)
+            self._frase(self.meio, "Pode continuar usando o Performance SST enquanto baixa.", T.FRACO, 12, larg=TEXTO, padx=6, pady=10)
             return
         if c.pagina:
             botao_claro(self.meio, "Abrir a página de novo", c.abrir_pagina).pack(fill="x", padx=4, pady=(8, 0))
@@ -345,7 +345,7 @@ class PainelRobo(ctk.CTkFrame):
         d = self._cartao(T.BORDA, o.nome, mestre=self.meio)
         self._instalado(d, o)
         self._largo(d, f"Usar o {o.nome}", self._usar_outra, ultimo=True)
-        self._frase(self.meio, f"Trocar de conta sai do {p.nome} só aqui no Prumo. No navegador e no celular nada muda.",
+        self._frase(self.meio, f"Trocar de conta sai do {p.nome} só aqui no Performance SST. No navegador e no celular nada muda.",
                     T.FRACO, 12, larg=TEXTO, padx=6, pady=(4, 0))
 
     # ── o pé, conforme a fase ──
@@ -399,8 +399,8 @@ class PainelRobo(ctk.CTkFrame):
 
     def _pe_enviando(self):
         self._trabalho("Desfazendo" if self.cv.desfaz else "Indo para todos")
-        T.rotulo(self.pe, "Pode fechar o Prumo. O envio continua na nuvem." if self.cv.fase == "publicando" else
-                 "Espere um instante, sem fechar o Prumo.", T.FRACO, 12, height=16).pack(anchor="w", padx=2)
+        T.rotulo(self.pe, "Pode fechar o Performance SST. O envio continua na nuvem." if self.cv.fase == "publicando" else
+                 "Espere um instante, sem fechar o Performance SST.", T.FRACO, 12, height=16).pack(anchor="w", padx=2)
 
     _pe_publicando = _pe_enviando
 
@@ -454,7 +454,7 @@ class PainelRobo(ctk.CTkFrame):
     def _pe_livre(self):
         self._erro()
         if self.cv.tipo_erro != "conta":
-            self._caixa("O que você quer mudar no Prumo?")
+            self._caixa("O que você quer mudar no Performance SST?")
 
     def _pe_pronto(self):
         c = self.cv
@@ -488,7 +488,7 @@ class PainelRobo(ctk.CTkFrame):
         no_ar = R.versao_do_codigo()
         nuvem = c.tipo_erro == "nuvem"
         d = self._cartao(T.PROIB, "A nuvem não conseguiu publicar" if nuvem else "A nuvem recusou a mudança", "pendente", 3)
-        self._frase(d, "Ninguém recebeu nada. O Prumo de todos continua " + (f"na versão {no_ar}." if no_ar else "como estava."),
+        self._frase(d, "Ninguém recebeu nada. O Performance SST de todos continua " + (f"na versão {no_ar}." if no_ar else "como estava."),
                     pady=(0, 2))
         self._andamento(d, self._vivos, T.CAMPO)
         if nuvem:  # não é culpa da mudança: não há o que a IA arrumar
@@ -566,7 +566,7 @@ class PainelRobo(ctk.CTkFrame):
 
     def _trocar_conta(self):
         p = self.cv.prov
-        Confirmar(self.app, "Trocar de conta", f"Sair desta conta do {p.nome}?", "Vale só para o Prumo. No navegador e no "
+        Confirmar(self.app, "Trocar de conta", f"Sair desta conta do {p.nome}?", "Vale só para o Performance SST. No navegador e no "
                   "celular nada muda. A conversa e a mudança ficam guardadas.", "Trocar de conta",
                   lambda: self.cv.conectar(p.chave, self.app.sessao, True), T.OBRIG)
 
@@ -594,7 +594,7 @@ class JanelaInstrucoes(_Janela):
     def __init__(self, app):
         super().__init__(app, "Instruções da IA do SESMT", T.OBRIG)
         T.rotulo(self.c, "A IA do SESMT segue isto em todo pedido.", T.TINTA, 15.5, "semi").pack(anchor="w")
-        T.rotulo(self.c, "Ela já conhece o Prumo, as decisões do projeto, o banco no Supabase e o site na Vercel. "
+        T.rotulo(self.c, "Ela já conhece o Performance SST, as decisões do projeto, o banco no Supabase e o site na Vercel. "
                  "Escreva aqui só o que for a mais. Vale para todos os administradores, já no próximo pedido.", T.TINTA, 13, wraplength=430,
                  justify="left").pack(anchor="w", pady=(6, 10))
         self.t = ctk.CTkTextbox(self.c, width=440, height=200, fg_color=T.CAMPO, text_color=T.TINTA, wrap="word",
