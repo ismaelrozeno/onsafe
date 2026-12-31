@@ -81,7 +81,9 @@ def etiqueta(mestre, tag: str, largura=96) -> ctk.CTkLabel:
                         text_color=letra, font=T.fonte(12, "bold"))
 
 
-def lista_de_itens(mestre, notas: str, largura_texto=560):
+def lista_de_itens(mestre, notas: str, largura_texto=560) -> list:
+    """Desenha os itens e devolve os textos, para a página ajustar a largura deles."""
+    todos = []
     itens = itens_das_notas(notas)
     for n, (tag, titulo, texto) in enumerate(itens):
         ln = ctk.CTkFrame(mestre, fg_color="transparent")
@@ -94,13 +96,15 @@ def lista_de_itens(mestre, notas: str, largura_texto=560):
                      font=T.fonte(12, "bold")).pack(fill="both", expand=True, padx=1.5, pady=1.5)
         txt = ctk.CTkFrame(ln, fg_color="transparent")
         txt.pack(side="left", fill="x", expand=True)
-        T.rotulo(txt, titulo, T.TINTA, 14, "semi", anchor="w", justify="left", wraplength=largura_texto
-                 ).pack(anchor="w")
+        rotulos = [T.rotulo(txt, titulo, T.TINTA, 14, "semi", anchor="w", justify="left", wraplength=largura_texto)]
         if texto:
-            T.rotulo(txt, texto, T.FRACO, 12.5, anchor="w", justify="left", wraplength=largura_texto
-                     ).pack(anchor="w")
+            rotulos.append(T.rotulo(txt, texto, T.FRACO, 12.5, anchor="w", justify="left", wraplength=largura_texto))
+        for r in rotulos:
+            r.pack(anchor="w")
+        todos += rotulos
         if n < len(itens) - 1:
             ctk.CTkFrame(mestre, fg_color=T.LINHA, height=1).pack(fill="x")
+    return todos
 
 
 class JanelaNovaVersao(ctk.CTkToplevel):
@@ -126,7 +130,7 @@ class JanelaNovaVersao(ctk.CTkToplevel):
         selo_versao(topo, nov).pack(side="left", padx=(0, 18))
         txt = ctk.CTkFrame(topo, fg_color="transparent")
         txt.pack(side="left", fill="x", expand=True)
-        T.rotulo(txt, f"Prumo {nov.versao}", T.TINTA, 20, "semi").pack(anchor="w")
+        T.rotulo(txt, f"Performance SST {nov.versao}", T.TINTA, 20, "semi").pack(anchor="w")
         T.rotulo(txt, f"Você está usando a {VERSAO}. O programa fecha, instala e abre de novo sozinho, em menos "
                       "de 1 minuto. Não pede administrador e não apaga nenhum dado.", T.FRACO, 12.5,
                  wraplength=380, justify="left").pack(anchor="w")
@@ -187,6 +191,7 @@ class PaginaAtualizacoes(Pagina):
         self._janela_mostrada = False
         self._baixando = False
         self.botoes, self._topo_feito = None, None
+        self._textos: list[tuple] = []  # (texto, largura máxima, o que fica ao lado dele)
 
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(0, weight=1)
@@ -207,7 +212,7 @@ class PaginaAtualizacoes(Pagina):
         como.pack(fill="x")
         c = ctk.CTkFrame(como, fg_color="transparent")
         c.pack(fill="x", padx=20, pady=(8, 10))
-        passos = (("Procura sozinho ao abrir", "Toda vez que você abre o Prumo, ele confere se saiu versão nova, "
+        passos = (("Procura sozinho ao abrir", "Toda vez que você abre o Performance SST, ele confere se saiu versão nova, "
                                                "e de novo a cada 4 horas."),
                   ("Avisa no menu", "Aparece um número amarelo em Atualizações. Nada é instalado sem você mandar."),
                   ("Você escolhe a hora", "Clique em Instalar agora quando for melhor. Não precisa de administrador."))
@@ -238,13 +243,29 @@ class PaginaAtualizacoes(Pagina):
                          "em outro computador.", 360).pack(fill="x", pady=(12, 0))
         self._montar_principal()
         self.bind("<Configure>", lambda e: self._caber(e.width), add="+")
-        self.principal.bind("<Configure>", lambda e: self._caber_topo(), add="+")
+        self.principal.bind("<Configure>", lambda e: (self._caber_topo(), self._caber_textos()), add="+")
 
     def _caber(self, largura):
         """Pouco espaço (janela pequena com a IA do SESMT aberta): sai a coluna de explicação, fica a versão nova."""
         cabe = largura >= 800 * T.ESCALA
         if cabe != bool(self.lado.grid_info()):
             self.lado.grid() if cabe else self.lado.grid_remove()
+
+    def _largura(self, maximo: int, fora: int) -> int:
+        """Quanto o texto pode ocupar: a largura da coluna menos o que fica ao lado dele (etiqueta, datas, margens).
+        Mede a coluna, e não o quadro do texto: esse muda junto com o texto e a conta não pararia."""
+        larg = int(self.principal.winfo_width() / T.ESCALA)
+        return maximo if larg < 2 else min(maximo, max(150, larg - fora))
+
+    def _itens(self, mestre, notas: str):
+        self._textos = [x for x in self._textos if x[0].winfo_exists()]
+        self._textos += [(r, 560, 185) for r in lista_de_itens(mestre, notas, self._largura(560, 185))]
+
+    def _caber_textos(self):
+        for r, maximo, fora in self._textos:
+            larg = self._largura(maximo, fora)
+            if r.winfo_exists() and r.cget("wraplength") != larg:
+                r.configure(wraplength=larg)
 
     def _caber_topo(self):
         """O "Instalar agora" nunca some: sem espaço ao lado do texto, os botões descem para a linha de baixo."""
@@ -328,7 +349,7 @@ class PaginaAtualizacoes(Pagina):
         historico = versoes_do_changelog(ler_changelog())
         if nov is not None and nov.mais_nova:
             selo_versao(topo, nov).grid(row=0, column=0, padx=(0, 22))
-            titulo = "Tem uma versão nova do Prumo"
+            titulo = "Tem uma versão nova do Performance SST"
             texto = ("O programa fecha, instala e abre de novo sozinho, em menos de 1 minuto.\nAs notas, as "
                      "marcações à mão e as configurações ficam guardadas.")
         else:
@@ -340,7 +361,7 @@ class PaginaAtualizacoes(Pagina):
             elif self._ocupado and not self._baixando:
                 titulo, texto = "Procurando versão nova…", "Leva só alguns segundos."
             elif self.quando is None:
-                titulo = "Você está com o Prumo " + VERSAO
+                titulo = "Você está com o Performance SST " + VERSAO
                 texto = "Clique em Procurar agora para conferir se saiu versão nova."
             elif nov is None:
                 titulo = "Nenhuma versão publicada ainda"
@@ -377,13 +398,13 @@ class PaginaAtualizacoes(Pagina):
         if nov is not None and nov.mais_nova:
             for versao, notas in notas_novas(nov):
                 T.rotulo(rolagem, f"O QUE MUDA NA {versao}", T.TINTA, 11.5, "bold").pack(anchor="w", pady=(8, 0))
-                lista_de_itens(rolagem, notas)
+                self._itens(rolagem, notas)
         else:
             atual = next((h for h in historico if h["versao"] == VERSAO), None)
             notas = atual["notas"] if atual else self._proxima()
             T.rotulo(rolagem, f"O QUE TEM NA {VERSAO}", T.TINTA, 11.5, "bold").pack(anchor="w", pady=(8, 0))
             if notas:
-                lista_de_itens(rolagem, notas)
+                self._itens(rolagem, notas)
             else:
                 T.rotulo(rolagem, "Sem notas desta versão.", T.FRACO, 12.5).pack(anchor="w", pady=6)
         # versões anteriores
@@ -391,7 +412,7 @@ class PaginaAtualizacoes(Pagina):
             w.destroy()
         antigas = [h for h in historico if A.comparar(h["versao"]) <= A.comparar(VERSAO)][:4]
         if not antigas:
-            T.rotulo(self.lista_ant, f"Esta é a primeira versão do Prumo ({VERSAO}).", T.FRACO, 12.5
+            T.rotulo(self.lista_ant, f"Esta é a primeira versão do Performance SST ({VERSAO}).", T.FRACO, 12.5
                      ).pack(anchor="w")
         for h in antigas:
             ln = ctk.CTkFrame(self.lista_ant, fg_color="transparent")
@@ -400,8 +421,9 @@ class PaginaAtualizacoes(Pagina):
             T.rotulo(ln, h["data"], T.TINTA, 12.5, width=100, anchor="w").pack(side="left", anchor="n")
             resumo = "; ".join(t for _, t, _ in itens_das_notas(h["notas"]))[:160]
             pre = "instalada · " if h["versao"] == VERSAO else ""
-            T.rotulo(ln, pre + resumo, T.TINTA, 12.5, anchor="w", justify="left", wraplength=520
-                     ).pack(side="left", fill="x", expand=True)
+            r = T.rotulo(ln, pre + resumo, T.TINTA, 12.5, anchor="w", justify="left", wraplength=self._largura(520, 230))
+            r.pack(side="left", fill="x", expand=True)
+            self._textos.append((r, 520, 230))
 
     def _proxima(self) -> str:
         """Rodando pelo código (antes de publicar): mostra o que está em "Próxima versão"."""

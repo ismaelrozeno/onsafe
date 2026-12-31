@@ -46,11 +46,11 @@ def arquivo_versao(v: str) -> Path:
   ffi=FixedFileInfo(filevers=({n}), prodvers=({n})),
   kids=[StringFileInfo([StringTable('041604B0', [
     StringStruct('CompanyName', 'SSMA Direcional DF'),
-    StringStruct('FileDescription', 'Prumo - rotina de segurança do trabalho'),
+    StringStruct('FileDescription', 'Performance SST - rotina de segurança do trabalho'),
     StringStruct('FileVersion', '{v}'),
     StringStruct('InternalName', 'OnSafe'),
     StringStruct('OriginalFilename', 'OnSafe.exe'),
-    StringStruct('ProductName', 'Prumo'),
+    StringStruct('ProductName', 'Performance SST'),
     StringStruct('ProductVersion', '{v}')])]),
     VarFileInfo([VarStruct('Translation', [1046, 1200])])])
 """, encoding="utf-8")
@@ -71,7 +71,7 @@ def main() -> Path:
     if sys.platform != "win32":
         sys.exit("A montagem do instalador requer Windows.")
     v = versao()
-    print(f"\n=== Gerando Prumo {v} ===\n")
+    print(f"\n=== Gerando Performance SST {v} ===\n")
     for falta in ("icone.ico", "marca.png"):
         if not (RAIZ / "onsafe" / "recursos" / falta).exists():
             sys.exit(f"Falta onsafe/recursos/{falta}. Gere com:  python ferramentas/icone.py")

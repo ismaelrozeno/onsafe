@@ -173,7 +173,7 @@ def main():
     shutil.copyfile(instalador, fixo)
     shutil.copyfile(instalador, antigo)
     rodar("gh", "release", "create", f"v{nova}", str(instalador), str(fixo), str(arq_json), str(antigo),
-          "--repo", REPO_ATUALIZACOES, "--title", f"Prumo {nova}", "--notes", notas, "--latest")
+          "--repo", REPO_ATUALIZACOES, "--title", f"Performance SST {nova}", "--notes", notas, "--latest")
     print(f"\n✓ Versão {nova} publicada! Os computadores veem a atualização na página Atualizações.")
     if (RAIZ / ".git").exists():
         print("  FALTA mandar o código desta versão para o GitHub (Commit e Push na main). Até lá, o robô fica parado.")

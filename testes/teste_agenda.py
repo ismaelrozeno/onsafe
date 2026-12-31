@@ -81,7 +81,14 @@ confere("Farol abaixo de 90% não vale",
 # ── taxa e revisão ──
 linhas, revisar = avaliar([visita(14, "171C", "Ana Souza", AUTOS), visita(14, "535CF", "Beto Lima", AUTOS)],
                           SEG, SEG, DOM, ESCALA)
-confere("taxa = no prazo ÷ vencidos (Autos, Máquinas e Forma)", abs(linhas[0][3] - 1 / 3) < 1e-9)
+confere("a taxa não conta o que está em Rever", linhas[0][3] == 1)
+misto = [visita(14, "171C", "Ana Souza", AUTOS), visita(16, "171C", "Ana Souza", "LV - Alojamento", 0, 0),
+         visita(22, "171C", "Ana Souza", AUTOS)]
+confere("taxa = no prazo ÷ confirmados (um no prazo, um com atraso)",
+        avaliar(misto, SEG, date(2026, 12, 27), date(2026, 12, 27), ESCALA)[0][0][3] == .5)
+juntas, _ = avaliar([], SEG, DOM, DOM, [*ESCALA, ("745", "Ana Souza", "Ana Souza", *SEMPRE)])
+confere("uma linha por técnico, com as obras juntas", [(o, n) for o, n, *_ in juntas]
+        == [("171, 745", "Ana Souza"), ("535CE", "Beto Lima")])
 confere("sem nenhuma visita a taxa fica vazia", linhas[1][3] is None)
 confere("parte sem responsável vai para a revisão", len(revisar) == 1 and "535CF" in revisar[0])
 

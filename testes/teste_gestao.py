@@ -65,9 +65,11 @@ with closing(banco.conectar(":memory:")) as c:
         gestao.vincular(c, "812", "Ana Souza", HOJE, date.max, A.TODAS)
     visitas = [(str(d), "171C", "171", quem, "id", "LV Forma", 1, 0, 0)
                for d, quem in ((VESPERA, "Ana Souza"), (HOJE, "Dora Nunes"))]
-    velha, nova = [x for x in A.avaliar(visitas, VESPERA, HOJE, HOJE, gestao.escala(c))[0] if x[0] == "171"]
-    confere("antes da troca vale quem respondia", velha[1] == "Ana Souza" and velha[2][9][0][:2] == (VESPERA, "OK"))
-    confere("depois da troca vale o novo", nova[1] == "Dora Nunes" and nova[2][9][0][:2] == (HOJE, "OK"))
+    por_nome = {x[1]: x for x in A.avaliar(visitas, VESPERA, HOJE, HOJE, gestao.escala(c))[0]}
+    velha, nova = por_nome["Ana Souza"], por_nome["Dora Nunes"]
+    confere("a linha do técnico junta as obras dele", "171" in velha[0].split(", ") and nova[0] == "171")
+    confere("antes da troca vale quem respondia", velha[2][9][0][:2] == (VESPERA, "OK"))
+    confere("depois da troca vale o novo", nova[2][9][0][:2] == (HOJE, "OK"))
     confere("só as listas marcadas são cobradas", sum(map(len, nova[2])) == 1)
 
     # ── o que não pode ──

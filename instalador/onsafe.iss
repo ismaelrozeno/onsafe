@@ -1,4 +1,4 @@
-; Instalador do Prumo (Inno Setup 6) — NÃO pede administrador.
+; Instalador do Performance SST (Inno Setup 6) — NÃO pede administrador.
 ;
 ; Instala em %LOCALAPPDATA%\Programs\OnSafe (pasta do próprio usuário), cria atalhos no Menu Iniciar e na
 ; Área de Trabalho e aparece em Configurações > Aplicativos.
@@ -10,7 +10,7 @@
 #ifndef Versao
   #define Versao "0.0.0"
 #endif
-#define Nome "Prumo"
+#define Nome "Performance SST"
 #define Exe "OnSafe.exe"
 
 [Setup]
@@ -50,6 +50,9 @@ Type: filesandordirs; Name: "{app}\_internal"
 ; Até a 0.3.4 o programa se chamava OnSafe: tira os atalhos com o nome antigo (os novos são criados em [Icons]).
 Type: files; Name: "{autoprograms}\OnSafe.lnk"
 Type: files; Name: "{autodesktop}\OnSafe.lnk"
+; Da 0.3.5 à 0.4.0 se chamava Prumo.
+Type: files; Name: "{autoprograms}\Prumo.lnk"
+Type: files; Name: "{autodesktop}\Prumo.lnk"
 
 [Files]
 Source: "..\build\dist\OnSafe\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs

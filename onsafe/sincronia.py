@@ -1,5 +1,5 @@
 """
-Sincronia: TODOS os dados do banco do computador vão para a nuvem do Prumo, e o que outro
+Sincronia: TODOS os dados do banco do computador vão para a nuvem do Performance SST, e o que outro
 computador mudou vem para cá. Pedido do Ismael (24/12/2026): "todo e qualquer dado, sempre salvar
 no banco de dados do supabase".
 

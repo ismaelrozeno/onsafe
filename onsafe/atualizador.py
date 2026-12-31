@@ -1,5 +1,5 @@
 """
-Atualização automática do Prumo (o "motor" da página Atualizações do programa).
+Atualização automática do Performance SST (o "motor" da página Atualizações do programa).
 
 Funciona igual ao Gestão DP. Cada versão publicada (ferramentas/publicar.py) sobe dois arquivos no
 repositório público ismaelrozeno/prumo-atualizacoes, na área "Releases" do GitHub:

@@ -49,7 +49,7 @@ def registrar_erro(exc: BaseException | None = None, contexto: str = "") -> Path
 
 
 def criar_mutex():
-    """Marca "o Prumo está aberto". Guardar o retorno enquanto o programa roda."""
+    """Marca "o Performance SST está aberto". Guardar o retorno enquanto o programa roda."""
     try:
         import ctypes
         return ctypes.windll.kernel32.CreateMutexW(None, False, NOME_MUTEX)
@@ -69,7 +69,7 @@ def ja_esta_aberto() -> bool:
     return False
 
 
-# ── "Mostre a janela": abrir o Prumo de novo, com ele escondido perto do relógio, traz a janela que já está aberta ──
+# ── "Mostre a janela": abrir o Performance SST de novo, com ele escondido perto do relógio, traz a janela que já está aberta ──
 NOME_EVENTO_MOSTRAR = "OnSafe_MostrarJanela"
 
 
@@ -94,7 +94,7 @@ def pediram_para_mostrar(evento) -> bool:
 
 
 def pedir_para_mostrar() -> bool:
-    """Pede para o Prumo já aberto mostrar a janela. False se ele é de uma versão sem o pedido (0.1.0)."""
+    """Pede para o Performance SST já aberto mostrar a janela. False se ele é de uma versão sem o pedido (0.1.0)."""
     try:
         import ctypes
         k32 = ctypes.windll.kernel32

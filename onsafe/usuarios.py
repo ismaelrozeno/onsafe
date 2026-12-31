@@ -160,7 +160,7 @@ class PaginaUsuarios(Pagina):
         self.grid_rowconfigure(1, weight=1)
         self.pedidos = ctk.CTkFrame(self, fg_color="transparent")
         self.pedidos.grid(row=0, column=0, sticky="ew")
-        placa = T.Placa(self, "Quem usa o Prumo", T.SEG)
+        placa = T.Placa(self, "Quem usa o Performance SST", T.SEG)
         placa.grid(row=1, column=0, sticky="nsew")
         barra = ctk.CTkFrame(placa, fg_color="transparent")
         barra.pack(fill="x", padx=18, pady=(12, 4))
@@ -407,7 +407,7 @@ class PaginaUsuarios(Pagina):
         nome, s = nome_de(u), self.app.sessao
         ativo = u.get("situacao") == "ativo"
         pronto = f"{nome} agora é {'administrador(a)' if papel == 'admin' else 'da equipe'}." if ativo else \
-            f"{nome} já pode usar o Prumo."
+            f"{nome} já pode usar o Performance SST."
 
         def fazer():
             if pai is not None:
@@ -424,13 +424,13 @@ class PaginaUsuarios(Pagina):
     def recusar(self, u, pai=None):
         nome = nome_de(u)
         self._desligar(u, "Recusar pedido", f"Recusar o pedido de {nome}?",
-                       "A pessoa não entra no Prumo. Dá para liberar depois, em Sem acesso.", "Recusar",
+                       "A pessoa não entra no Performance SST. Dá para liberar depois, em Sem acesso.", "Recusar",
                        f"Pedido de {nome} recusado.", pai)
 
     def tirar_acesso(self, u, pai=None):
         nome = nome_de(u)
         self._desligar(u, "Tirar o acesso", f"Tirar o acesso de {nome}?",
-                       "A conta sai do Prumo em todos os computadores. O que a pessoa marcou nas obras continua salvo.",
+                       "A conta sai do Performance SST em todos os computadores. O que a pessoa marcou nas obras continua salvo.",
                        "Tirar o acesso", f"{nome} ficou sem acesso.", pai)
 
     def _desligar(self, u, titulo, pergunta, texto, acao, pronto, pai):
@@ -553,7 +553,7 @@ class DialogoUsuario(_Janela):
 
     def _senha(self):
         Confirmar(self.app, "Gerar senha", f"Gerar uma senha provisória para {nome_de(self.u)}?",
-                  "A senha de agora para de valer e a pessoa sai do Prumo em todos os computadores. Ao entrar com a "
+                  "A senha de agora para de valer e a pessoa sai do Performance SST em todos os computadores. Ao entrar com a "
                   "provisória, ela cria uma senha nova.", "Gerar senha", self._gerar, T.OBRIG, self)
 
     def _gerar(self):
